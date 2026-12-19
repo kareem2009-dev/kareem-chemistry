@@ -2097,7 +2097,7 @@ function stopHero(){if(heroRAF){cancelAnimationFrame(heroRAF);heroRAF=0}}
 function startHero(){if(rm||document.hidden||!$('#v-home').classList.contains('on')||heroRAF)return;const loop=()=>{if(document.hidden||!$('#v-home').classList.contains('on')){heroRAF=0;return}draw();heroRAF=requestAnimationFrame(loop)};heroRAF=requestAnimationFrame(loop)}
 if(rm){draw()}else{startHero();addEventListener('kareem:route',()=>{if($('#v-home').classList.contains('on'))startHero();else stopHero()});document.addEventListener('visibilitychange',()=>{if(document.hidden)stopHero();else startHero()})}
 })();
-$$('.pt').forEach(i=>i.src=IMG);
+fetch('./assets/kareem-hero.webp.b64').then(r=>{if(!r.ok)throw new Error('hero image unavailable');return r.text()}).then(b64=>{$('.pt').forEach(i=>i.src='data:image/webp;base64,'+b64.trim())}).catch(()=>{$('.pt').forEach(i=>i.src=IMG)});
 route();
 try{
 const AM={H:1,He:4,Li:7,Be:9,B:11,C:12,N:14,O:16,F:19,Ne:20,Na:23,Mg:24,Al:27,Si:28,P:31,S:32,Cl:35.5,Ar:40,K:39,Ca:40,Cr:52,Mn:55,Fe:56,Co:59,Ni:59,Cu:63.5,Zn:65,Br:80,Ag:108,Sn:119,I:127,Ba:137,Au:197,Hg:201,Pb:207};
