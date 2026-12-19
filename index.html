@@ -1386,7 +1386,22 @@ pre,code{max-width:100%;overflow-x:auto}
 .suggest-honey{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:700px){.suggest-layout{grid-template-columns:1fr}}
 </style>
-<style>.social-contact{margin-top:16px}.social-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.social-links .btn{margin:0}.social-contact h3{margin-bottom:8px}
+<style>
+.social-contact{margin-top:16px}.social-contact h3{margin-bottom:8px}
+.social-links{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap}
+.social-app{width:66px;height:66px;display:inline-flex;align-items:center;justify-content:center;border:1px solid currentColor;border-radius:19px;background:#111820;transition:transform .2s ease,box-shadow .2s ease,background .2s ease;text-decoration:none}
+.social-app svg{width:31px;height:31px;fill:currentColor;display:block}
+.social-app:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.social-app:hover{transform:translateY(-4px) scale(1.04)}
+.social-whatsapp{color:#25d366;box-shadow:0 0 8px #25d36655,inset 0 0 12px #25d36618}
+.social-whatsapp:hover{background:#25d36618;box-shadow:0 0 10px #25d366aa,0 0 25px #25d36666}
+.social-telegram{color:#2aabee;box-shadow:0 0 8px #2aabee55,inset 0 0 12px #2aabee18}
+.social-telegram:hover{background:#2aabee18;box-shadow:0 0 10px #2aabeeaa,0 0 25px #2aabee66}
+.social-instagram{color:#ff4fa3;box-shadow:0 0 8px #ff4fa355,inset 0 0 12px #ff4fa318}
+.social-instagram svg{fill:none;stroke:currentColor;stroke-width:1.8}
+.social-instagram .social-dot{fill:currentColor;stroke:none}
+.social-instagram:hover{background:#ff4fa318;box-shadow:0 0 10px #ff4fa3aa,0 0 25px #ff4fa366}
+@media(prefers-reduced-motion:reduce){.social-app{transition:none}.social-app:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -1783,11 +1798,17 @@ pre,code{max-width:100%;overflow-x:auto}
    <button class="btn p" id="suggestionSubmit" type="submit">إرسال للإدارة</button><p id="suggestionStatus" role="status" aria-live="polite" class="suggest-status">ما تكتبش بيانات شخصية أو كلمات مرور في الرسالة.</p>
   </form>
  </div>
- <div class="card social-contact"><h3>وسائل التواصل المباشر</h3><div class="social-links">
-  <a class="btn" href="https://wa.me/201050894892" target="_blank" rel="noopener noreferrer">WhatsApp · @senior_kareem</a>
-  <a class="btn" href="https://t.me/senior_kareem" target="_blank" rel="noopener noreferrer">Telegram · @senior_kareem</a>
-  <a class="btn" href="https://instagram.com/mpw_u" target="_blank" rel="noopener noreferrer">Instagram · @mpw_u</a>
- </div><p class="suggest-status">استخدم وسائل التواصل دي للاستفسارات العامة، وصندوق الاقتراحات للآراء وطلبات التطوير.</p></div>
+ <div class="card social-contact"><h3>وسائل التواصل المباشر</h3><div class="social-links" aria-label="وسائل التواصل">
+  <a class="social-app social-whatsapp" href="https://wa.me/201050894892" target="_blank" rel="noopener noreferrer" aria-label="التواصل عبر WhatsApp" title="WhatsApp">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5A11.8 11.8 0 0 0 2 17.7L.5 23.5l6-1.6A11.8 11.8 0 0 0 20.5 3.5ZM12 21a9.8 9.8 0 0 1-5-1.4l-.4-.2-3.5.9.9-3.4-.2-.4A9.8 9.8 0 1 1 12 21Zm5.4-7.3c-.3-.2-1.8-.9-2.1-1s-.5-.2-.7.2-.8 1-.9 1.2-.3.2-.6.1a8 8 0 0 1-2.4-1.5 9 9 0 0 1-1.6-2c-.2-.3 0-.5.1-.6l.5-.6.2-.5c.1-.2 0-.4 0-.6l-1-2.2c-.2-.5-.5-.4-.7-.4h-.6c-.2 0-.6.1-.9.4s-1.2 1.2-1.2 2.8 1.2 3.2 1.4 3.4a11.5 11.5 0 0 0 4.4 3.9c.6.3 1.1.5 1.5.6.6.2 1.2.2 1.7.1.5-.1 1.8-.7 2.1-1.4.3-.7.3-1.3.2-1.4s-.2-.3-.5-.5Z"/></svg>
+  </a>
+  <a class="social-app social-telegram" href="https://t.me/senior_kareem" target="_blank" rel="noopener noreferrer" aria-label="التواصل عبر Telegram" title="Telegram">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.8 3.4-3.3 16c-.2 1.1-.8 1.4-1.7.9l-4.7-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.4-4.8 8.8-8c.4-.4-.1-.6-.6-.2L6.5 13.4 1.9 12c-1-.3-1-1 .2-1.5L20.2 3c.8-.3 1.5.2 1.6.4Z"/></svg>
+  </a>
+  <a class="social-app social-instagram" href="https://instagram.com/mpw_u" target="_blank" rel="noopener noreferrer" aria-label="التواصل عبر Instagram" title="Instagram">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle class="social-dot" cx="17.6" cy="6.6" r="1.1"/></svg>
+  </a>
+ </div><p class="suggest-status">اضغط على أيقونة التطبيق للتواصل مباشرة، وصندوق الاقتراحات مخصص للآراء وطلبات التطوير.</p></div>
 </section>
 </main>
 <footer><img class="av" alt=""><span><b class="rk" style="letter-spacing:.1em">KAREEM IBRAHIM</b> — منصة كيمياء الثانوية العامة</span></footer>
