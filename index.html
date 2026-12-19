@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <script>try{if(localStorage.getItem("kareemWelcomeSeenV1")==="1")document.documentElement.classList.add("kc-returning-home")}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preload" as="image" href="./assets/kareem-hero.webp" fetchpriority="high">
 <meta name="theme-color" content="#171A20">
 <meta name="description" content="معمل كيمياء تفاعلي ومكتبة معادلات وحاسبات وبنك أسئلة للصف الثالث الثانوي.">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -1377,6 +1378,36 @@ pre,code{max-width:100%;overflow-x:auto}
 }
 </style>
 
+<style>
+.suggest-layout{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(280px,1.2fr);gap:16px;margin:18px 0}
+.suggest-intro h3{margin:8px 0}.suggest-intro ul{padding-inline-start:22px;color:var(--mute);line-height:2}
+.suggest-form label{margin:10px 0 4px}.suggest-form select,.suggest-form input,.suggest-form textarea{width:100%;direction:rtl;text-align:right;font:inherit}
+.suggest-form textarea{resize:vertical;min-height:130px}.suggest-form .btn{margin-top:12px}
+.suggest-status{margin-top:10px;color:var(--mute);font-size:.92rem}.suggest-status.error{color:#c43d3d}
+.suggest-honey{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:700px){.suggest-layout{grid-template-columns:1fr}}
+</style>
+<style>
+.social-contact{margin-top:20px;padding:22px 24px;text-align:center;overflow:hidden}
+.social-contact h3{margin:0 0 7px;font-size:1.08rem;letter-spacing:.01em}
+.social-contact .suggest-status{max-width:560px;margin:14px auto 0;line-height:1.8}
+.social-links{display:flex;direction:ltr;align-items:center;justify-content:center;gap:18px;margin:18px auto 4px;flex-wrap:wrap}
+.social-app{position:relative;width:72px;height:72px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 72px;border:1px solid currentColor;border-radius:22px;background:linear-gradient(145deg,#18212c,#0e151e);transition:transform .22s ease,box-shadow .22s ease,background .22s ease;text-decoration:none;isolation:isolate}
+.social-app:before{content:"";position:absolute;inset:5px;border-radius:16px;background:currentColor;opacity:.055;z-index:-1}
+.social-app svg{width:32px;height:32px;fill:currentColor;display:block;filter:drop-shadow(0 0 5px currentColor)}
+.social-app:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.social-app:hover{transform:translateY(-5px);z-index:1}
+.social-whatsapp{color:#25d366;box-shadow:0 0 0 1px #25d36622,0 5px 18px #25d3661c,inset 0 0 13px #25d36612}
+.social-whatsapp:hover{background:#13271f;box-shadow:0 0 0 1px #25d36688,0 0 13px #25d36688,0 0 30px #25d36644}
+.social-telegram{color:#2aabee;box-shadow:0 0 0 1px #2aabee22,0 5px 18px #2aabee1c,inset 0 0 13px #2aabee12}
+.social-telegram:hover{background:#142633;box-shadow:0 0 0 1px #2aabee88,0 0 13px #2aabee88,0 0 30px #2aabee44}
+.social-instagram{color:#ff4fa3;box-shadow:0 0 0 1px #ff4fa322,0 5px 18px #ff4fa31c,inset 0 0 13px #ff4fa312}
+.social-instagram svg{fill:none;stroke:currentColor;stroke-width:1.8}
+.social-instagram .social-dot{fill:currentColor;stroke:none}
+.social-instagram:hover{background:#2b1926;box-shadow:0 0 0 1px #ff4fa388,0 0 13px #ff4fa388,0 0 30px #ff4fa344}
+@media(max-width:520px){.social-contact{padding:18px 14px}.social-links{gap:13px}.social-app{width:62px;height:62px;flex-basis:62px;border-radius:19px}.social-app svg{width:28px;height:28px}}
+@media(prefers-reduced-motion:reduce){.social-app{transition:none}.social-app:hover{transform:none}}
+</style>
 </head>
 <body>
 
@@ -1413,6 +1444,7 @@ pre,code{max-width:100%;overflow-x:auto}
   <button class="ad-nav active" data-tab="overview">▦ <span>نظرة عامة</span></button>
   <button class="ad-nav" data-tab="students">♙ <span>إدارة الطلاب</span></button>
   <button class="ad-nav" data-tab="questions">▤ <span>بنك الأسئلة</span></button>
+  <button class="ad-nav" data-tab="suggestions">✉ <span>اقتراحات الزوار</span></button>
   <div class="ad-sidebar-bottom"><small id="adminIdentity">مسؤول النظام</small><button id="adminLogout" class="ad-logout">تسجيل الخروج ↗</button><a href="/" class="ad-back">العودة للموقع ←</a></div>
  </aside>
  <main class="ad-main">
@@ -1450,11 +1482,12 @@ pre,code{max-width:100%;overflow-x:auto}
     <div id="adminQuestions" class="ad-table-wrap">جارٍ تحميل البيانات…</div>
    </div>
   </section>
+  <section class="ad-view" id="ad-suggestions"><div class="ad-panel"><div class="ad-panel-head"><div><h3>مراجعة اقتراحات الزوار</h3><p>الرسائل خاصة بالإدارة. راجعها وحدّث حالتها بعد التعامل معها.</p></div><button class="ad-btn primary" id="refreshSuggestions">تحديث القائمة</button></div><div id="adminSuggestions" class="ad-table-wrap">جارٍ تحميل الاقتراحات…</div></div></section>
  </main>
 </div>
 <header>
 <a class="logo" href="#home"><img class="av" alt="صورة KAREEM IBRAHIM"><span><b>KAREEM IBRAHIM</b><small>كيمياء الثانوية العامة</small></span></a>
-<nav aria-label="الأقسام"><a href="#home">الرئيسية</a><a href="#equations">المعادلات</a><a href="#flashcards">كروت المراجعة</a><a href="#labs">المعمل التفاعلي</a><a href="#calc">🧮 حاسبة</a><a href="#bank">📝 بنك الأسئلة</a><a href="#tools">✨ أدوات ذكية</a><a href="#sheet">📄 ملخص القوانين</a><a href="#student">لوحة الطالب</a></nav>
+<nav aria-label="الأقسام"><a href="#home">الرئيسية</a><a href="#equations">المعادلات</a><a href="#flashcards">كروت المراجعة</a><a href="#labs">المعمل التفاعلي</a><a href="#calc">🧮 حاسبة</a><a href="#bank">📝 بنك الأسئلة</a><a href="#tools">✨ أدوات ذكية</a><a href="#sheet">📄 ملخص القوانين</a><a href="#student">لوحة الطالب</a><a href="#suggestions">💬 الاقتراحات</a></nav>
 <div class="header-actions" aria-label="أدوات سريعة">
 <button class="header-tool" id="globalSearchOpen" type="button" aria-label="البحث العام" title="البحث العام">
 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><span>بحث عام</span>
@@ -1481,7 +1514,7 @@ pre,code{max-width:100%;overflow-x:auto}
 <p class="lead">معادلات المنهج المصري، ومعامل تفاعلية تغيّر فيها المتغيرات وتشوف تأثيرها. سجّل حساب طالب مجاني علشان تدخل المنصة وتحفظ تقدمك وتستخدم أدواتها.</p>
 <a class="btn p" href="#labs">ابدأ التجارب</a><a class="btn" href="#equations">مكتبة المعادلات</a><a class="btn" href="#tools">✨ الأدوات الذكية</a>
 <div class="sig"><img class="av" alt=""><span>صُنع بواسطة <b>KAREEM IBRAHIM</b></span></div></div>
-<div class="port" id="port"><div class="arch"><img class="pt" alt="صورة KAREEM IBRAHIM"></div><svg class="orb" viewBox="0 0 400 520" aria-hidden="true"><g transform="translate(200 260)"><g transform="rotate(-25)"><ellipse rx="185" ry="70"/><circle r="5" fill="var(--tq)"><animateMotion dur="7s" repeatCount="indefinite" path="M-185,0 a185,70 0 1,0 370,0 a185,70 0 1,0 -370,0"/></circle></g><g transform="rotate(35)"><ellipse rx="185" ry="70"/><circle r="5" fill="var(--gold)"><animateMotion dur="9s" repeatCount="indefinite" path="M-185,0 a185,70 0 1,0 370,0 a185,70 0 1,0 -370,0"/></circle></g><g transform="rotate(95)"><ellipse rx="170" ry="60"/><circle r="5" fill="var(--ink)"><animateMotion dur="11s" repeatCount="indefinite" path="M-170,0 a170,60 0 1,0 340,0 a170,60 0 1,0 -340,0"/></circle></g></g></svg><span class="fm" style="--x:-4%;--y:14%;--dl:0s">H₂O</span><span class="fm" style="--x:76%;--y:6%;--dl:0.8s">NaCl</span><span class="fm" style="--x:-8%;--y:62%;--dl:1.6s">CO₂</span><span class="fm" style="--x:80%;--y:48%;--dl:2.4s">Fe³⁺</span><span class="fm" style="--x:68%;--y:88%;--dl:3.2s">pH 7</span></div>
+<div class="port" id="port"><div class="arch"><img class="pt" src="./assets/kareem-hero.webp" alt="صورة KAREEM IBRAHIM" fetchpriority="high"></div><svg class="orb" viewBox="0 0 400 520" aria-hidden="true"><g transform="translate(200 260)"><g transform="rotate(-25)"><ellipse rx="185" ry="70"/><circle r="5" fill="var(--tq)"><animateMotion dur="7s" repeatCount="indefinite" path="M-185,0 a185,70 0 1,0 370,0 a185,70 0 1,0 -370,0"/></circle></g><g transform="rotate(35)"><ellipse rx="185" ry="70"/><circle r="5" fill="var(--gold)"><animateMotion dur="9s" repeatCount="indefinite" path="M-185,0 a185,70 0 1,0 370,0 a185,70 0 1,0 -370,0"/></circle></g><g transform="rotate(95)"><ellipse rx="170" ry="60"/><circle r="5" fill="var(--ink)"><animateMotion dur="11s" repeatCount="indefinite" path="M-170,0 a170,60 0 1,0 340,0 a170,60 0 1,0 -340,0"/></circle></g></g></svg><span class="fm" style="--x:-4%;--y:14%;--dl:0s">H₂O</span><span class="fm" style="--x:76%;--y:6%;--dl:0.8s">NaCl</span><span class="fm" style="--x:-8%;--y:62%;--dl:1.6s">CO₂</span><span class="fm" style="--x:80%;--y:48%;--dl:2.4s">Fe³⁺</span><span class="fm" style="--x:68%;--y:88%;--dl:3.2s">pH 7</span></div>
 </div>
 <div class="mq" aria-hidden="true"><div class="mt" id="mt"></div></div>
 
@@ -1758,6 +1791,30 @@ pre,code{max-width:100%;overflow-x:auto}
  <div class="review-grid" id="reviewGrid" aria-live="polite"></div>
  <p class="review-empty" id="reviewEmpty" hidden>مفيش كروت مطابقة. جرّب تغيّر البحث أو الفلاتر.</p>
 </section>
+<section class="view" id="v-suggestions">
+ <h2>💬 الاقتراحات والتواصل</h2><p class="tag">رأيك بيساعدنا نطوّر المعمل ونحسّن تجربة التعلم.</p>
+ <div class="suggest-layout">
+  <div class="card suggest-intro"><span class="tag">شاركنا رأيك</span><h3>إيه اللي تحب نطوّره؟</h3><p>ابعت اقتراحًا جديدًا، بلّغ عن مشكلة، أو اطلب إضافة شرح أو تجربة. الرسالة بتوصل للإدارة فقط ومش بتظهر للزوار.</p><ul><li>اقتراح تطوير للموقع</li><li>الإبلاغ عن خطأ أو مشكلة</li><li>طلب شرح أو محتوى جديد</li></ul></div>
+  <form class="card suggest-form" id="suggestionForm">
+   <label for="suggestionType">نوع الرسالة</label><select id="suggestionType" required><option value="suggestion">اقتراح تطوير</option><option value="bug">الإبلاغ عن مشكلة</option><option value="content">طلب محتوى أو شرح</option><option value="other">استفسار آخر</option></select>
+   <label for="suggestionTitle">عنوان مختصر</label><input id="suggestionTitle" class="in" type="text" maxlength="120" required placeholder="مثال: إضافة تجربة جديدة">
+   <label for="suggestionMessage">التفاصيل</label><textarea id="suggestionMessage" class="in" rows="5" maxlength="2000" required placeholder="اكتب تفاصيل اقتراحك أو المشكلة..."></textarea>
+   <div class="suggest-honey" aria-hidden="true"><label for="suggestionWebsite">اترك هذا الحقل فارغًا</label><input id="suggestionWebsite" name="website" tabindex="-1" autocomplete="off"></div>
+   <button class="btn p" id="suggestionSubmit" type="submit">إرسال للإدارة</button><p id="suggestionStatus" role="status" aria-live="polite" class="suggest-status">ما تكتبش بيانات شخصية أو كلمات مرور في الرسالة.</p>
+  </form>
+ </div>
+ <div class="card social-contact"><h3>وسائل التواصل المباشر</h3><div class="social-links" aria-label="وسائل التواصل">
+  <a class="social-app social-whatsapp" href="https://wa.me/201050894892" target="_blank" rel="noopener noreferrer" aria-label="التواصل عبر WhatsApp" title="WhatsApp">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5A11.8 11.8 0 0 0 2 17.7L.5 23.5l6-1.6A11.8 11.8 0 0 0 20.5 3.5ZM12 21a9.8 9.8 0 0 1-5-1.4l-.4-.2-3.5.9.9-3.4-.2-.4A9.8 9.8 0 1 1 12 21Zm5.4-7.3c-.3-.2-1.8-.9-2.1-1s-.5-.2-.7.2-.8 1-.9 1.2-.3.2-.6.1a8 8 0 0 1-2.4-1.5 9 9 0 0 1-1.6-2c-.2-.3 0-.5.1-.6l.5-.6.2-.5c.1-.2 0-.4 0-.6l-1-2.2c-.2-.5-.5-.4-.7-.4h-.6c-.2 0-.6.1-.9.4s-1.2 1.2-1.2 2.8 1.2 3.2 1.4 3.4a11.5 11.5 0 0 0 4.4 3.9c.6.3 1.1.5 1.5.6.6.2 1.2.2 1.7.1.5-.1 1.8-.7 2.1-1.4.3-.7.3-1.3.2-1.4s-.2-.3-.5-.5Z"/></svg>
+  </a>
+  <a class="social-app social-telegram" href="https://t.me/senior_kareem" target="_blank" rel="noopener noreferrer" aria-label="التواصل عبر Telegram" title="Telegram">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.8 3.4-3.3 16c-.2 1.1-.8 1.4-1.7.9l-4.7-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.4-4.8 8.8-8c.4-.4-.1-.6-.6-.2L6.5 13.4 1.9 12c-1-.3-1-1 .2-1.5L20.2 3c.8-.3 1.5.2 1.6.4Z"/></svg>
+  </a>
+  <a class="social-app social-instagram" href="https://instagram.com/mpw_u" target="_blank" rel="noopener noreferrer" aria-label="التواصل عبر Instagram" title="Instagram">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle class="social-dot" cx="17.6" cy="6.6" r="1.1"/></svg>
+  </a>
+ </div><p class="suggest-status">اضغط على أيقونة التطبيق للتواصل مباشرة، وصندوق الاقتراحات مخصص للآراء وطلبات التطوير.</p></div>
+</section>
 </main>
 <footer><img class="av" alt=""><span><b class="rk" style="letter-spacing:.1em">KAREEM IBRAHIM</b> — منصة كيمياء الثانوية العامة</span></footer>
 
@@ -1771,7 +1828,7 @@ $$('.av').forEach(i=>i.src=IMG);
 $('#tg').onclick=()=>{const d=matchMedia('(prefers-color-scheme: dark)').matches;const cur=root.dataset.theme||(d?'dark':'light');const next=cur==='dark'?'light':'dark';root.dataset.theme=next;try{localStorage.setItem('kareemTheme',next)}catch(_){}};
 
 /* routing */
-const V=['home','equations','flashcards','labs','calc','bank','tools','student','sheet'];
+const V=['home','equations','flashcards','labs','calc','bank','tools','student','sheet','suggestions'];
 function route(h){const k=V.includes(h||location.hash.slice(1))?(h||location.hash.slice(1)):'home';
 V.forEach(v=>$('#v-'+v).classList.toggle('on',v===k));
 $$('nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+k));const nc=$('nav a[aria-current]');nc&&nc.scrollIntoView({inline:'center',block:'nearest'});scrollTo(0,0);window.__KAREEM_ACTIVE_VIEW=k;window.dispatchEvent(new Event('kareem:route'))}
@@ -2097,7 +2154,7 @@ function stopHero(){if(heroRAF){cancelAnimationFrame(heroRAF);heroRAF=0}}
 function startHero(){if(rm||document.hidden||!$('#v-home').classList.contains('on')||heroRAF)return;const loop=()=>{if(document.hidden||!$('#v-home').classList.contains('on')){heroRAF=0;return}draw();heroRAF=requestAnimationFrame(loop)};heroRAF=requestAnimationFrame(loop)}
 if(rm){draw()}else{startHero();addEventListener('kareem:route',()=>{if($('#v-home').classList.contains('on'))startHero();else stopHero()});document.addEventListener('visibilitychange',()=>{if(document.hidden)stopHero();else startHero()})}
 })();
-document.querySelectorAll('.pt').forEach(i=>i.src='./assets/kareem-hero.webp');
+
 route();
 try{
 const AM={H:1,He:4,Li:7,Be:9,B:11,C:12,N:14,O:16,F:19,Ne:20,Na:23,Mg:24,Al:27,Si:28,P:31,S:32,Cl:35.5,Ar:40,K:39,Ca:40,Cr:52,Mn:55,Fe:56,Co:59,Ni:59,Cu:63.5,Zn:65,Br:80,Ag:108,Sn:119,I:127,Ba:137,Au:197,Hg:201,Pb:207};
@@ -2886,7 +2943,7 @@ g('lout').innerHTML=a===b?'المادتان متكافئتان تمامًا.':'�
  function showAdminTab(tab){
   document.querySelectorAll('.ad-nav').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   document.querySelectorAll('.ad-view').forEach(v=>v.classList.toggle('active',v.id==='ad-'+tab));
-  $id('adminPageTitle').textContent=({overview:'نظرة عامة',students:'إدارة الطلاب',questions:'بنك الأسئلة'})[tab]||'لوحة الإدارة';
+  $id('adminPageTitle').textContent=({overview:'نظرة عامة',students:'إدارة الطلاب',questions:'بنك الأسئلة',suggestions:'اقتراحات الزوار'})[tab]||'لوحة الإدارة';
  }
  async function loadOverview(){
   const d=await adminRequest('admin/overview');
@@ -2904,6 +2961,11 @@ g('lout').innerHTML=a===b?'المادتان متكافئتان تمامًا.':'�
    actions.append(edit,del);return tr;
   });
   $id('adminStudents').replaceChildren(makeTable(['الاسم','اسم المستخدم','تاريخ التسجيل','آخر نشاط','إجراءات'],rows));
+ }
+ async function loadSuggestions(){
+  const d=await adminRequest('admin/suggestions');
+  const rows=d.suggestions.map(s=>{const tr=document.createElement('tr');safeCell(tr,s.title);safeCell(tr,({suggestion:'اقتراح تطوير',bug:'مشكلة',content:'طلب محتوى',other:'استفسار'})[s.category]||s.category);safeCell(tr,s.message);safeCell(tr,new Date(s.created_at).toLocaleString('ar-EG'));safeCell(tr,({new:'جديد',reviewing:'قيد المراجعة',done:'تم التنفيذ',declined:'مرفوض'})[s.status]||s.status);const actions=safeCell(tr,'');actions.className='ad-actions';[['reviewing','قيد المراجعة'],['done','تم التنفيذ'],['declined','رفض']].forEach(([status,label])=>{const b=document.createElement('button');b.className=status==='declined'?'ad-delete':'ad-edit';b.textContent=label;b.addEventListener('click',async()=>{try{await adminRequest('admin/suggestions/update','POST',{id:s.id,status});notice('تم تحديث حالة الاقتراح.');await loadSuggestions()}catch(e){notice(e.message,true)}});actions.appendChild(b)});return tr});
+  $id('adminSuggestions').replaceChildren(makeTable(['العنوان','النوع','التفاصيل','تاريخ الإرسال','الحالة','إجراءات'],rows));if(!rows.length)$id('adminSuggestions').textContent='لا توجد اقتراحات حتى الآن.';
  }
  async function loadQuestions(){
   const d=await adminRequest('admin/questions');questionCache=d.questions;
@@ -2928,9 +2990,10 @@ g('lout').innerHTML=a===b?'المادتان متكافئتان تمامًا.':'�
   const data={title:$id('questionTitle').value,chapter:$id('questionChapter').value,difficulty:$id('questionDifficulty').value,question:$id('questionText').value,options,correct_answer:Number($id('questionCorrect').value),explanation:$id('questionExplanation').value};
   try{await adminRequest('admin/questions',id?'PUT':'POST',id?{...data,id}:data);notice(id?'تم تحديث السؤال.':'تمت إضافة السؤال.');$id('questionEditor').hidden=true;$id('adminQuestionForm').reset();await loadQuestions();await loadOverview()}catch(e){notice(e.message,true)}
  });
- document.querySelectorAll('.ad-nav').forEach(b=>b.addEventListener('click',()=>{showAdminTab(b.dataset.tab);if(b.dataset.tab==='students')loadStudents().catch(e=>notice(e.message,true));if(b.dataset.tab==='questions')loadQuestions().catch(e=>notice(e.message,true))}));
+ document.querySelectorAll('.ad-nav').forEach(b=>b.addEventListener('click',()=>{showAdminTab(b.dataset.tab);if(b.dataset.tab==='students')loadStudents().catch(e=>notice(e.message,true));if(b.dataset.tab==='questions')loadQuestions().catch(e=>notice(e.message,true));if(b.dataset.tab==='suggestions')loadSuggestions().catch(e=>notice(e.message,true))}));
  document.querySelectorAll('[data-goto="students"]').forEach(b=>b.addEventListener('click',()=>{showAdminTab('students');loadStudents().catch(e=>notice(e.message,true))}));
  $id('refreshStudents').addEventListener('click',()=>loadStudents().then(()=>notice('تم تحديث القائمة.')).catch(e=>notice(e.message,true)));
+ $id('refreshSuggestions').addEventListener('click',()=>loadSuggestions().then(()=>notice('تم تحديث الاقتراحات.')).catch(e=>notice(e.message,true)));
  async function openAdmin(){
   dashboard.hidden=false;$id('adminIdentity').textContent='@'+(adminUser?.username||'admin');showAdminTab('overview');
   try{await loadOverview();}catch(e){notice(e.message,true)}
@@ -3674,6 +3737,13 @@ body.reduce-site-motion #homeParticles{display:none}
  menu.addEventListener('click',function(e){const b=e.target.closest('button[data-action]');if(!b)return;const target=document.getElementById(b.dataset.action);if(target)target.click();close()});
  document.addEventListener('click',function(e){if(!root.contains(e.target))close()});
  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!menu.hidden){close();toggle.focus()}});
+})();
+</script>
+<script>
+(()=>{const form=document.getElementById('suggestionForm');if(!form)return;const status=document.getElementById('suggestionStatus'),button=document.getElementById('suggestionSubmit');
+ form.addEventListener('submit',async e=>{e.preventDefault();if(document.getElementById('suggestionWebsite').value)return;const payload={category:document.getElementById('suggestionType').value,title:document.getElementById('suggestionTitle').value.trim(),message:document.getElementById('suggestionMessage').value.trim(),website:''};if(payload.title.length<3||payload.message.length<10){status.textContent='اكتب عنوانًا واضحًا وتفاصيل لا تقل عن 10 أحرف.';status.classList.add('error');return}button.disabled=true;status.classList.remove('error');status.textContent='جارٍ إرسال رسالتك…';
+ try{const r=await fetch('/api/suggestions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});let d={};try{d=await r.json()}catch(_){}if(!r.ok)throw new Error(d.error||'تعذر إرسال الرسالة. حاول لاحقًا.');form.reset();status.textContent='وصل اقتراحك للإدارة بنجاح. شكرًا لمساعدتنا على التطوير.'}catch(err){status.textContent=err.message||'تعذر إرسال الرسالة.';status.classList.add('error')}finally{button.disabled=false}
+ });
 })();
 </script>
 </body>

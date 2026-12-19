@@ -91,11 +91,29 @@ export async function onRequest({request,env}){
    const extra=session.rotated?{"Set-Cookie":cookies(session.rotated.access_token,session.rotated.refresh_token,3600,session.remember)}:{};
    return json({ok:true},200,extra);
   }
+  if(path==="suggestions"&&request.method==="POST"){
+   const blocked=await limited(request,c,"public-suggestions",3,3600);if(blocked)return blocked;
+   const b=await body(request),category=String(b.category||""),title=String(b.title||"").trim(),message=String(b.message||"").trim(),website=String(b.website||"").trim();
+   if(website)return json({ok:true},202);
+   if(!["suggestion","bug","content","other"].includes(category)||title.length<3||title.length>120||message.length<10||message.length>2000)return json({error:"راجع نوع الرسالة والعنوان والتفاصيل؛ التفاصيل يجب أن تكون بين 10 و2000 حرف."},400);
+   await sb(c.url+"/rest/v1/site_suggestions",c.service,{method:"POST",headers:{"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify({category,title,message})});
+   return json({ok:true},201);
+  }
   if(path.startsWith("admin/")){
    const session=await currentUser(request,c);
    if(!session)return json({error:"سجّل الدخول بحساب الأدمن أولًا."},401);
    if(session.user.app_metadata?.role!=="admin")return json({error:"غير مصرح. هذه الصفحة للأدمن فقط."},403);
    const rotated=session.rotated?{"Set-Cookie":cookies(session.rotated.access_token,session.rotated.refresh_token,3600,session.remember)}:{};
+   if(path==="admin/suggestions"&&request.method==="GET"){
+    const rows=await sb(c.url+"/rest/v1/site_suggestions?select=id,category,title,message,status,created_at,updated_at&order=created_at.desc&limit=500",c.service);
+    return json({suggestions:rows},200,rotated);
+   }
+   if(path==="admin/suggestions/update"&&request.method==="POST"){
+    const b=await body(request),id=String(b.id||""),status=String(b.status||"");
+    if(!/^[0-9a-f-]{36}$/i.test(id)||!["reviewing","done","declined"].includes(status))return json({error:"بيانات تحديث الاقتراح غير صالحة."},400);
+    await sb(c.url+"/rest/v1/site_suggestions?id=eq."+encodeURIComponent(id),c.service,{method:"PATCH",headers:{"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify({status,updated_at:new Date().toISOString()})});
+    return json({ok:true},200,rotated);
+   }
    if(path==="admin/overview"&&request.method==="GET"){
     const [students,data,questions]=await Promise.all([
      sb(c.url+"/rest/v1/student_profiles?select=id,username,display_name,created_at&order=created_at.desc&limit=1000",c.service),
