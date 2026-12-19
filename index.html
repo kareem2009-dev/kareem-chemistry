@@ -1387,20 +1387,24 @@ pre,code{max-width:100%;overflow-x:auto}
 @media(max-width:700px){.suggest-layout{grid-template-columns:1fr}}
 </style>
 <style>
-.social-contact{margin-top:16px}.social-contact h3{margin-bottom:8px}
-.social-links{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap}
-.social-app{width:66px;height:66px;display:inline-flex;align-items:center;justify-content:center;border:1px solid currentColor;border-radius:19px;background:#111820;transition:transform .2s ease,box-shadow .2s ease,background .2s ease;text-decoration:none}
-.social-app svg{width:31px;height:31px;fill:currentColor;display:block}
+.social-contact{margin-top:20px;padding:22px 24px;text-align:center;overflow:hidden}
+.social-contact h3{margin:0 0 7px;font-size:1.08rem;letter-spacing:.01em}
+.social-contact .suggest-status{max-width:560px;margin:14px auto 0;line-height:1.8}
+.social-links{display:flex;direction:ltr;align-items:center;justify-content:center;gap:18px;margin:18px auto 4px;flex-wrap:wrap}
+.social-app{position:relative;width:72px;height:72px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 72px;border:1px solid currentColor;border-radius:22px;background:linear-gradient(145deg,#18212c,#0e151e);transition:transform .22s ease,box-shadow .22s ease,background .22s ease;text-decoration:none;isolation:isolate}
+.social-app:before{content:"";position:absolute;inset:5px;border-radius:16px;background:currentColor;opacity:.055;z-index:-1}
+.social-app svg{width:32px;height:32px;fill:currentColor;display:block;filter:drop-shadow(0 0 5px currentColor)}
 .social-app:focus-visible{outline:3px solid #fff;outline-offset:4px}
-.social-app:hover{transform:translateY(-4px) scale(1.04)}
-.social-whatsapp{color:#25d366;box-shadow:0 0 8px #25d36655,inset 0 0 12px #25d36618}
-.social-whatsapp:hover{background:#25d36618;box-shadow:0 0 10px #25d366aa,0 0 25px #25d36666}
-.social-telegram{color:#2aabee;box-shadow:0 0 8px #2aabee55,inset 0 0 12px #2aabee18}
-.social-telegram:hover{background:#2aabee18;box-shadow:0 0 10px #2aabeeaa,0 0 25px #2aabee66}
-.social-instagram{color:#ff4fa3;box-shadow:0 0 8px #ff4fa355,inset 0 0 12px #ff4fa318}
+.social-app:hover{transform:translateY(-5px);z-index:1}
+.social-whatsapp{color:#25d366;box-shadow:0 0 0 1px #25d36622,0 5px 18px #25d3661c,inset 0 0 13px #25d36612}
+.social-whatsapp:hover{background:#13271f;box-shadow:0 0 0 1px #25d36688,0 0 13px #25d36688,0 0 30px #25d36644}
+.social-telegram{color:#2aabee;box-shadow:0 0 0 1px #2aabee22,0 5px 18px #2aabee1c,inset 0 0 13px #2aabee12}
+.social-telegram:hover{background:#142633;box-shadow:0 0 0 1px #2aabee88,0 0 13px #2aabee88,0 0 30px #2aabee44}
+.social-instagram{color:#ff4fa3;box-shadow:0 0 0 1px #ff4fa322,0 5px 18px #ff4fa31c,inset 0 0 13px #ff4fa312}
 .social-instagram svg{fill:none;stroke:currentColor;stroke-width:1.8}
 .social-instagram .social-dot{fill:currentColor;stroke:none}
-.social-instagram:hover{background:#ff4fa318;box-shadow:0 0 10px #ff4fa3aa,0 0 25px #ff4fa366}
+.social-instagram:hover{background:#2b1926;box-shadow:0 0 0 1px #ff4fa388,0 0 13px #ff4fa388,0 0 30px #ff4fa344}
+@media(max-width:520px){.social-contact{padding:18px 14px}.social-links{gap:13px}.social-app{width:62px;height:62px;flex-basis:62px;border-radius:19px}.social-app svg{width:28px;height:28px}}
 @media(prefers-reduced-motion:reduce){.social-app{transition:none}.social-app:hover{transform:none}}
 </style>
 </head>
