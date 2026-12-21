@@ -30,8 +30,15 @@ with check (auth.uid() = user_id);
 drop policy if exists "Students update own data" on public.student_data;
 create policy "Students update own data" on public.student_data for update to authenticated
 using (auth.uid() = user_id) with check (auth.uid() = user_id);
-grant select, update on public.student_profiles to authenticated;
-grant select, insert, update on public.student_data to authenticated;
+drop policy if exists "Students delete own data" on public.student_data;
+create policy "Students delete own data" on public.student_data for delete to authenticated
+using (auth.uid() = user_id);
+grant usage on schema public to authenticated, service_role;
+grant select on public.student_profiles to authenticated;
+revoke update on public.student_profiles from authenticated;
+grant update (display_name) on public.student_profiles to authenticated;
+grant select, insert, update, delete on public.student_data to authenticated;
+grant all on public.student_profiles, public.student_data to service_role;
 revoke all on public.student_profiles from anon;
 revoke all on public.student_data from anon;
 

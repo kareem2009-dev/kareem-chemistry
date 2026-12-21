@@ -58,6 +58,8 @@ create table if not exists public.api_rate_limits (
   window_started_at timestamptz not null,
   hit_count integer not null check (hit_count >= 0)
 );
+create index if not exists api_rate_limits_window_started_at_idx
+  on public.api_rate_limits(window_started_at);
 alter table public.api_rate_limits enable row level security;
 revoke all on public.api_rate_limits from public, anon, authenticated;
 grant all on public.api_rate_limits to service_role;
@@ -69,7 +71,7 @@ create or replace function public.consume_rate_limit(
 ) returns boolean
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog, public
 as $$
 declare
   v_count integer;
