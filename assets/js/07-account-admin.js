@@ -221,6 +221,8 @@
   try{
    await startupSession;
    const result=await api('auth/login',{username:$id('loginUsername').value.trim(),password:$id('loginPassword').value,remember:$id('rememberMe').checked});
+   // Admin sign-in should land on the dashboard even if /admin was dropped before login.
+   if(result.user?.role==='admin'&&location.pathname.replace(/\/$/,'')!=='/admin')history.replaceState(null,'','/admin');
    signedIn(result.user);msg('تم تسجيل الدخول بنجاح.');
   }catch(err){msg(err.message,true)}finally{busy(form,false)}
  });
