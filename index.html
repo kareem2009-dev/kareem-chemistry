@@ -2,7 +2,6 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<script src="./assets/js/00-welcome-state.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,7 +19,6 @@
 :root[data-theme="dark"]{--bg:#070B14;--bg2:#0E1626;--card:#111B2F;--ink:#EAF0FA;--mute:#98A6C2;--line:#22304D;--gold:#D9B35F;--tq:#3EE0C5;--on:#04130F}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 /* Returning visitors skip the welcome overlay before the first paint. */
-html.kc-returning-home #welcomeIntro{display:none!important}
 *{box-sizing:border-box;margin:0}
 body{font:400 16px/1.75 Tajawal,'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
@@ -371,10 +369,6 @@ nav::-webkit-scrollbar{display:none}nav a{white-space:nowrap;padding:8px 12px;fo
 
 
 /* Silent full-screen video intro — exact 7.5s source video */
-#welcomeIntro{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;overflow:hidden;background:#05070b;opacity:1;visibility:visible;transition:opacity .35s ease,visibility .35s ease}
-#welcomeIntro video{display:block;width:100%;height:100%;object-fit:contain;background:#05070b}
-#welcomeIntro.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
-#welcomeIntro[hidden]{display:none!important}
 #loginGate #gateForms{display:flex;flex-direction:column}
 #loginGate #gateAuthHeader{max-width:470px;width:100%;margin:0 auto 14px;text-align:center}
 #loginGate #gateAuthHeader h2{margin:0 0 6px;color:#f5f8ff;font-size:1.45rem}
@@ -385,8 +379,7 @@ nav::-webkit-scrollbar{display:none}nav a{white-space:nowrap;padding:8px 12px;fo
 #loginGate #registerForm h3{font-size:1.25rem;color:#f5f8ff}
 #loginGate #registerForm{background:rgba(255,255,255,.045)!important}
 #loginGate .gate-foot{margin-top:18px}
-@media(max-width:760px){#welcomeIntro{padding:12px}.welcome-shell{padding:28px 18px;border-radius:22px}.welcome-symbol{width:64px;height:64px;font-size:32px;margin:20px auto 14px}.welcome-features{grid-template-columns:1fr;gap:8px;margin:20px 0}.welcome-feature{padding:10px}#loginGate .gate-card{max-height:calc(100dvh - 24px)}}
-@media(prefers-reduced-motion:reduce){#welcomeIntro,#welcomeStart{transition:none!important}}
+@media(max-width:760px){#loginGate .gate-card{max-height:calc(100dvh - 24px)}}
 
 
 /* Full-viewport authentication layout: remove nested scrollbars */
@@ -855,14 +848,6 @@ nav a[aria-current],.bar i,#aiFab{background:var(--tq);color:var(--on)}
 :root:not([data-theme="dark"]) .hot{
  color:#06201e!important
 }
-.welcome-shell #welcomeStart{
- background:linear-gradient(120deg,#159f94,#36cbbb)!important;
- border-color:rgba(70,210,195,.35)!important;
- box-shadow:0 12px 30px rgba(25,170,155,.20)!important
-}
-#welcomeIntro{
- background:radial-gradient(ellipse at 18% 18%,rgba(49,211,190,.18),transparent 34%),radial-gradient(ellipse at 88% 82%,rgba(49,211,190,.10),transparent 30%),#080e19!important
-}
 .ad-orbit{
  border-color:rgba(67,205,190,.5)!important;
  color:#55d7c8!important;
@@ -890,7 +875,7 @@ nav a[aria-current],.bar i,#aiFab{background:var(--tq);color:var(--on)}
  --signature-gold-glow:rgba(145,180,184,.12)!important;
 }
 /* Replace bright solid accent surfaces with soft frosted glass */
-.btn.p,.hot,#aiSend,.welcome-shell #welcomeStart{
+.btn.p,.hot,#aiSend{
  color:var(--ink)!important;
  background:rgba(145,169,174,.15)!important;
  border:1px solid rgba(145,169,174,.28)!important;
@@ -900,19 +885,15 @@ nav a[aria-current],.bar i,#aiFab{background:var(--tq);color:var(--on)}
 }
 :root[data-theme="dark"] .btn.p,
 :root[data-theme="dark"] .hot,
-:root[data-theme="dark"] #aiSend,
-:root[data-theme="dark"] .welcome-shell #welcomeStart{
+:root[data-theme="dark"] #aiSend{
  color:#e7eff0!important;
  background:rgba(150,177,182,.10)!important;
  border-color:rgba(170,195,199,.17)!important;
  box-shadow:0 8px 24px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.07)!important
 }
-.btn.p:hover,#aiSend:hover,.welcome-shell #welcomeStart:hover{
+.btn.p:hover,#aiSend:hover{
  background:rgba(145,169,174,.23)!important;
  border-color:rgba(145,169,174,.38)!important
-}
-#welcomeIntro{
- background:radial-gradient(ellipse at 18% 18%,rgba(145,169,174,.10),transparent 34%),radial-gradient(ellipse at 88% 82%,rgba(145,169,174,.07),transparent 30%),#080e19!important
 }
 .ad-orbit{
  border-color:rgba(160,184,188,.28)!important;
@@ -1091,12 +1072,11 @@ input::placeholder,textarea::placeholder{color:var(--mute)}
 #v-flashcards .review-flip{background:linear-gradient(145deg,color-mix(in srgb,var(--card) 92%,transparent),color-mix(in srgb,var(--bg2) 88%,transparent))}
 #v-flashcards .review-flip[aria-expanded="true"]{border-color:color-mix(in srgb,var(--gold) 58%,var(--line))}
 #v-flashcards .review-face small{color:var(--gold)}
-#loginGate .gate-card,#welcomeIntro .welcome-shell{background:linear-gradient(145deg,color-mix(in srgb,var(--card) 96%,transparent),color-mix(in srgb,var(--bg2) 92%,transparent));border-color:var(--glass-edge);color:var(--ink);box-shadow:0 30px 90px rgba(0,0,0,.3),inset 0 1px 0 var(--glass-shine)}
+#loginGate .gate-card{background:linear-gradient(145deg,color-mix(in srgb,var(--card) 96%,transparent),color-mix(in srgb,var(--bg2) 92%,transparent));border-color:var(--glass-edge);color:var(--ink);box-shadow:0 30px 90px rgba(0,0,0,.3),inset 0 1px 0 var(--glass-shine)}
 #loginGate .gate-brand{background:linear-gradient(145deg,#252B34,#30313D);color:#E5E8EF}
 #loginGate .gate-brand p,#loginGate .brand-kicker,#loginGate .brand-points{color:#C1C5D0}
-#welcomeIntro{background:radial-gradient(ellipse at 50% 20%,rgba(110,101,128,.18),transparent 58%),rgba(16,18,24,.96)}
-#welcomeIntro .welcome-symbol,#loginGate .brand-mark{color:#B9B0C9;text-shadow:0 0 35px rgba(170,161,189,.24)}
-#welcomeIntro button,#loginGate button[type=submit]{background:linear-gradient(135deg,#625970,#494454);border-color:#827991;color:#fff}
+#loginGate .brand-mark{color:#B9B0C9;text-shadow:0 0 35px rgba(170,161,189,.24)}
+#loginGate button[type=submit]{background:linear-gradient(135deg,#625970,#494454);border-color:#827991;color:#fff}
 :focus-visible{outline-color:var(--gold);box-shadow:0 0 0 4px var(--signature-gold-glow)}
 ::selection{background:rgba(170,161,189,.32);color:var(--ink)}
 @media(prefers-reduced-transparency:reduce){.card,.btn,.tg,.chips button,.tabs button,.review-flip,header:not(.ad-top){backdrop-filter:none;-webkit-backdrop-filter:none}}
@@ -1418,11 +1398,6 @@ pre,code{max-width:100%;overflow-x:auto}
 
 
 
-<div id="welcomeIntro" aria-label="مقدمة KAREEM CHEMISTRY">
-  <video id="welcomeIntroVideo" muted playsinline preload="none" disablepictureinpicture aria-hidden="true">
-  <source src="./KAREEM_CHEMISTRY_INTRO_7.5s_NO_AUDIO.mp4" type="video/mp4">
- </video>
-</div>
 <div id="loginGate" hidden role="dialog" aria-modal="true" aria-labelledby="gateTitle">
  <div class="gate-card">
   <section class="gate-brand" aria-label="عن المنصة">
