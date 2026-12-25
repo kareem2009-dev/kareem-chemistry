@@ -1,4 +1,4 @@
-const CACHE = 'kareem-chemistry-v5';
+const CACHE = 'kareem-chemistry-v7';
 const CORE = [
   './',
   './index.html',
