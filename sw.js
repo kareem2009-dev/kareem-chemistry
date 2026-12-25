@@ -1,4 +1,4 @@
-const CACHE = 'kareem-chemistry-v6';
+const CACHE = 'kareem-chemistry-v7';
 const MAX_CACHE_ENTRIES = 80;
 const CORE = [
   './',
@@ -6,7 +6,6 @@ const CORE = [
   './manifest.webmanifest',
   './chemistry-icon.svg',
   './assets/kareem-avatar.jpg',
-  './assets/js/00-welcome-state.js',
   './assets/js/01-core-app.js',
   './assets/js/02-student-dashboard.js',
   './assets/js/03-calculators.js',
