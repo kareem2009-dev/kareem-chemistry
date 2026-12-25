@@ -1,1 +1,0 @@
-try{if(localStorage.getItem("kareemWelcomeSeenV1")==="1")document.documentElement.classList.add("kc-returning-home")}catch(e){}
