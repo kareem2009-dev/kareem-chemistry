@@ -64,38 +64,6 @@
  gateSwitch.addEventListener('click',()=>setGateMode(gateMode==='register'?'login':'register'));
  setGateMode('register');
 
-   const welcomeIntro=$id('welcomeIntro');
- const welcomeIntroVideo=$id('welcomeIntroVideo');
- const welcomeSeenKey='kareemWelcomeSeenV1';
- let welcomeIntroFinished=false;
- const finishWelcomeIntro=(remember=true)=>{
-  if(welcomeIntroFinished)return;
-  welcomeIntroFinished=true;
-  if(remember){try{localStorage.setItem(welcomeSeenKey,'1')}catch(_){}}
-  welcomeIntro.classList.add('is-leaving');
-  window.setTimeout(()=>{
-   welcomeIntro.hidden=true;
-   welcomeIntroVideo.pause();
-  },350);
- };
-  // Load the intro only for a first visit, and skip it for reduced-motion users.
- try{
-   if(matchMedia('(prefers-reduced-motion: reduce)').matches||localStorage.getItem(welcomeSeenKey)==='1'){
-   welcomeIntro.hidden=true;
-  }else{
-   welcomeIntroVideo.addEventListener('ended',()=>finishWelcomeIntro(true),{once:true});
-   welcomeIntroVideo.addEventListener('error',()=>finishWelcomeIntro(false),{once:true});
-   const introPlayback=welcomeIntroVideo.play();
-   if(introPlayback&&typeof introPlayback.catch==='function'){
-    introPlayback.catch(()=>finishWelcomeIntro(false));
-   }
-  }
- }catch(_){
-  const introPlayback=welcomeIntroVideo.play();
-  if(introPlayback&&typeof introPlayback.catch==='function')introPlayback.catch(()=>finishWelcomeIntro(false));
-  welcomeIntroVideo.addEventListener('ended',()=>finishWelcomeIntro(false),{once:true});
-  welcomeIntroVideo.addEventListener('error',()=>finishWelcomeIntro(false),{once:true});
- }
  const busy=(form,on)=>{form.querySelectorAll('button').forEach(b=>b.disabled=on)};
   const syncKeys=['kareemBank','kareemStudentStats','kareemStudentName','kareemStudentTasks','kareemStudentNotes','kareemFocusCompleted','kq'];
   const syncMetaKey='kareemStudentSyncMeta',syncEnabledKey='kareemAccountSyncEnabled',syncUserKey='kareemAccountSyncUserId';
