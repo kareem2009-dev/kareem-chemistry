@@ -2,17 +2,20 @@ name: Validate project
 
 on:
   push:
-    branches:
-      - main
-      - ci-workflow-only
-      - security-hardening-2026-11
+    branches: [main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  syntax:
+  static-validation:
     runs-on: ubuntu-latest
 
     steps:

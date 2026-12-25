@@ -1,0 +1,6 @@
+
+(()=>{const form=document.getElementById('suggestionForm');if(!form)return;const status=document.getElementById('suggestionStatus'),button=document.getElementById('suggestionSubmit');
+ form.addEventListener('submit',async e=>{e.preventDefault();if(document.getElementById('suggestionWebsite').value)return;const payload={category:document.getElementById('suggestionType').value,title:document.getElementById('suggestionTitle').value.trim(),message:document.getElementById('suggestionMessage').value.trim(),website:''};if(payload.title.length<3||payload.message.length<10){status.textContent='اكتب عنوانًا واضحًا وتفاصيل لا تقل عن 10 أحرف.';status.classList.add('error');return}button.disabled=true;status.classList.remove('error');status.textContent='جارٍ إرسال رسالتك…';
+ try{const r=await fetch('/api/suggestions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});let d={};try{d=await r.json()}catch(_){}if(!r.ok)throw new Error(d.error||'تعذر إرسال الرسالة. حاول لاحقًا.');form.reset();status.textContent='وصل اقتراحك للإدارة بنجاح. شكرًا لمساعدتنا على التطوير.'}catch(err){status.textContent=err.message||'تعذر إرسال الرسالة.';status.classList.add('error')}finally{button.disabled=false}
+ });
+})();

@@ -2,6 +2,8 @@ const headers={"Content-Type":"application/json; charset=utf-8","Cache-Control":
 const cookieBase="Path=/; HttpOnly; Secure; SameSite=Lax";
 const clearCookies=["kc_access=; "+cookieBase+"; Max-Age=0","kc_refresh=; "+cookieBase+"; Max-Age=0"];
 const json=(data,status=200,extra={})=>{const h=new Headers(headers);for(const [k,v] of Object.entries(extra)){if(k.toLowerCase()==="set-cookie"&&Array.isArray(v))v.forEach(x=>h.append(k,x));else h.set(k,v)}return new Response(JSON.stringify(data),{status,headers:h})};
+class ApiError extends Error{constructor(message,status=400){super(message);this.status=status}}
+const MAX_BODY_BYTES=131072;
 const cookies=(access,refresh,expires=3600,remember=true)=>{
  const age=remember?"; Max-Age=":"";
  return [
@@ -10,16 +12,52 @@ const cookies=(access,refresh,expires=3600,remember=true)=>{
  ];
 };
 const rememberCookie=(remember)=>"kc_remember="+(remember?"1":"0")+"; "+cookieBase+"; Max-Age="+(remember?60*60*24*30:0);
-function readCookie(req,name){const raw=req.headers.get("Cookie")||"";const m=raw.match(new RegExp("(?:^|;\\s*)"+name+"=([^;]*)"));return m?decodeURIComponent(m[1]):""}
+function readCookie(req,name){const raw=req.headers.get("Cookie")||"";const m=raw.match(new RegExp("(?:^|;\\s*)"+name+"=([^;]*)"));if(!m)return"";try{return decodeURIComponent(m[1])}catch(_){return""}}
 function config(env){if(!env.SUPABASE_URL||!env.SUPABASE_ANON_KEY||!env.SUPABASE_SERVICE_ROLE_KEY)throw new Error("إعدادات Supabase غير مكتملة في Cloudflare.");return {url:env.SUPABASE_URL.replace(/\/+$/,""),anon:env.SUPABASE_ANON_KEY,service:env.SUPABASE_SERVICE_ROLE_KEY}}
-async function sb(url,key,options={}){const {token,...init}=options;const r=await fetch(url,{...init,headers:{"apikey":key,"Authorization":"Bearer "+(token||key),...(init.headers||{})}});const t=await r.text();let d={};try{d=t?JSON.parse(t):{}}catch(_){d={message:t}}if(!r.ok)throw new Error(d.msg||d.message||d.error_description||d.error||"فشل طلب Supabase");return d}
+async function sbResult(url,key,options={}){
+ const {token,signal,...init}=options,controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+ try{
+  const r=await fetch(url,{...init,signal:signal||controller.signal,headers:{"apikey":key,"Authorization":"Bearer "+(token||key),...(init.headers||{})}});
+  const t=await r.text();let d={};try{d=t?JSON.parse(t):{}}catch(_){d={message:t}}
+  if(!r.ok)throw new Error(d.msg||d.message||d.error_description||d.error||"فشل طلب Supabase");
+  return {data:d,headers:r.headers};
+ }finally{clearTimeout(timeout)}
+}
+async function sb(url,key,options={}){return (await sbResult(url,key,options)).data}
+async function timedText(url,options={},timeoutMs=25000){
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),timeoutMs);
+ try{const response=await fetch(url,{...options,signal:options.signal||controller.signal});return {response,text:await response.text()}}
+ finally{clearTimeout(timeout)}
+}
+async function sbPage(url,key,page,pageSize){
+ const start=(page-1)*pageSize,end=start+pageSize-1;
+ const result=await sbResult(url,key,{headers:{Range:start+"-"+end,Prefer:"count=exact"}});
+ const range=result.headers.get("Content-Range")||"",rawTotal=Number(range.slice(range.lastIndexOf("/")+1));
+ return {rows:result.data,total:Number.isFinite(rawTotal)?rawTotal:result.data.length};
+}
 function usernameEmail(u){return u.toLowerCase()+"@accounts.kareem-chemistry.invalid"}
 async function body(req){
  const length=Number(req.headers.get("Content-Length")||0);
- if(length>131072)throw new Error("حجم الطلب أكبر من المسموح.");
- try{const raw=await req.text();if(new TextEncoder().encode(raw).length>131072)throw new Error("حجم الطلب أكبر من المسموح.");return JSON.parse(raw)}catch(e){if(e.message==="حجم الطلب أكبر من المسموح.")throw e;throw new Error("بيانات الطلب غير صالحة.")}
+ if(length>MAX_BODY_BYTES)throw new ApiError("حجم الطلب أكبر من المسموح.",413);
+ const type=req.headers.get("Content-Type")||"";
+ if(!/^application\/json(?:\s*;|$)/i.test(type))throw new ApiError("صيغة الطلب غير مدعومة.",415);
+ if(!req.body)throw new ApiError("بيانات الطلب غير صالحة.",400);
+ const reader=req.body.getReader(),chunks=[];let size=0;
+ try{
+  while(true){
+   const {done,value}=await reader.read();if(done)break;
+   size+=value.byteLength;
+   if(size>MAX_BODY_BYTES){reader.cancel().catch(()=>{});throw new ApiError("حجم الطلب أكبر من المسموح.",413)}
+   chunks.push(value);
+  }
+ }catch(e){if(e instanceof ApiError)throw e;throw new ApiError("تعذر قراءة بيانات الطلب.",400)}finally{reader.releaseLock()}
+ const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength}
+ let parsed;try{parsed=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes))}catch(_){throw new ApiError("بيانات الطلب غير صالحة.",400)}
+ if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new ApiError("بيانات الطلب غير صالحة.",400);
+ return parsed;
 }
 function sameOrigin(req){const origin=req.headers.get("Origin");if(!origin)return false;try{return new URL(origin).origin===new URL(req.url).origin}catch(_){return false}}
+function pageNumber(request){const value=Number(new URL(request.url).searchParams.get("page")||1);return Number.isInteger(value)?Math.max(1,Math.min(value,10000)):1}
 async function rateLimit(req,c,scope,limit,windowSeconds){
  const ip=req.headers.get("CF-Connecting-IP")||"unknown";
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(scope+"|"+ip));
@@ -42,7 +80,7 @@ export async function onRequest({request,env}){
  let c;try{c=config(env)}catch(e){return json({error:e.message},503)}
  const url=new URL(request.url),path=url.pathname.replace(/^\/api\/?/,"").replace(/\/+$/,"");
  try{
-  if(request.method==="POST"&&!sameOrigin(request))return json({error:"مصدر الطلب غير موثوق."},403);
+  if(!["GET","HEAD","OPTIONS"].includes(request.method)&&!sameOrigin(request))return json({error:"مصدر الطلب غير موثوق."},403);
   if(path==="auth/register"&&request.method==="POST"){
    const blocked=await limited(request,c,"register",5,3600);if(blocked)return blocked;
    const b=await body(request),username=String(b.username||"").trim(),display_name=String(b.display_name||"").trim(),password=String(b.password||"");
@@ -76,16 +114,22 @@ export async function onRequest({request,env}){
    const extra=session.rotated?{"Set-Cookie":cookies(session.rotated.access_token,session.rotated.refresh_token,3600,session.remember)}:{};
    return json({user:userShape(session.user)},200,extra);
   }
-  if(path==="student/data"&&(request.method==="GET"||request.method==="PUT")){
+  if(path==="student/data"&&["GET","PUT","DELETE"].includes(request.method)){
    const session=await currentUser(request,c);if(!session)return json({error:"سجّل الدخول أولًا."},401);
    const token=session.rotated?.access_token||readCookie(request,"kc_access");
    if(request.method==="GET"){
-    const rows=await sb(c.url+"/rest/v1/student_data?select=progress&user_id=eq."+encodeURIComponent(session.user.id)+"&limit=1",c.anon,{token});
+    const rows=await sb(c.url+"/rest/v1/student_data?select=progress,updated_at&user_id=eq."+encodeURIComponent(session.user.id)+"&limit=1",c.anon,{token});
     const extra=session.rotated?{"Set-Cookie":cookies(session.rotated.access_token,session.rotated.refresh_token,3600,session.remember)}:{};
-    return json({progress:rows[0]?.progress||null},200,extra);
+    return json({progress:rows[0]?.progress||null,updated_at:rows[0]?.updated_at||null},200,extra);
    }
-   const b=await body(request),allowed=["kareemStudentStats","kareemStudentName","kareemStudentTasks","kareemStudentNotes","kareemFocusCompleted","kq"],progress={};
-   for(const k of allowed)if(typeof b.progress?.[k]==="string")progress[k]=b.progress[k];
+   if(request.method==="DELETE"){
+    await sb(c.url+"/rest/v1/student_data?user_id=eq."+encodeURIComponent(session.user.id),c.anon,{token,method:"DELETE",headers:{Prefer:"return=minimal"}});
+    const extra=session.rotated?{"Set-Cookie":cookies(session.rotated.access_token,session.rotated.refresh_token,3600,session.remember)}:{};
+    return json({ok:true},200,extra);
+   }
+   const b=await body(request),allowed=["kareemBank","kareemStudentStats","kareemStudentName","kareemStudentTasks","kareemStudentNotes","kareemFocusCompleted","kq","kareemStudentSyncMeta"],progress={};
+   if(!b.progress||typeof b.progress!=="object"||Array.isArray(b.progress))return json({error:"بيانات المذاكرة غير صالحة."},400);
+   for(const k of allowed)if(typeof b.progress[k]==="string"&&b.progress[k].length<=100000)progress[k]=b.progress[k];
    if(JSON.stringify(progress).length>100000)return json({error:"حجم بيانات المذاكرة أكبر من المسموح."},413);
    await sb(c.url+"/rest/v1/student_data?on_conflict=user_id",c.anon,{token,method:"POST",headers:{"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:session.user.id,progress,updated_at:new Date().toISOString()})});
    const extra=session.rotated?{"Set-Cookie":cookies(session.rotated.access_token,session.rotated.refresh_token,3600,session.remember)}:{};
@@ -105,8 +149,8 @@ export async function onRequest({request,env}){
    if(session.user.app_metadata?.role!=="admin")return json({error:"غير مصرح. هذه الصفحة للأدمن فقط."},403);
    const rotated=session.rotated?{"Set-Cookie":cookies(session.rotated.access_token,session.rotated.refresh_token,3600,session.remember)}:{};
    if(path==="admin/suggestions"&&request.method==="GET"){
-    const rows=await sb(c.url+"/rest/v1/site_suggestions?select=id,category,title,message,status,created_at,updated_at&order=created_at.desc&limit=500",c.service);
-    return json({suggestions:rows},200,rotated);
+    const page=pageNumber(request),result=await sbPage(c.url+"/rest/v1/site_suggestions?select=id,category,title,message,status,created_at,updated_at&order=created_at.desc",c.service,page,20);
+    return json({suggestions:result.rows,page,total:result.total,page_size:20},200,rotated);
    }
    if(path==="admin/suggestions/update"&&request.method==="POST"){
     const b=await body(request),id=String(b.id||""),status=String(b.status||"");
@@ -115,21 +159,20 @@ export async function onRequest({request,env}){
     return json({ok:true},200,rotated);
    }
    if(path==="admin/overview"&&request.method==="GET"){
-    const [students,data,questions]=await Promise.all([
-     sb(c.url+"/rest/v1/student_profiles?select=id,username,display_name,created_at&order=created_at.desc&limit=1000",c.service),
-     sb(c.url+"/rest/v1/student_data?select=user_id,updated_at&limit=1000",c.service),
-     sb(c.url+"/rest/v1/admin_questions?select=id&limit=1000",c.service)
+    const week=new Date(Date.now()-7*24*60*60*1000).toISOString();
+    const [students,tracked,active,questions]=await Promise.all([
+     sbPage(c.url+"/rest/v1/student_profiles?select=id,username,display_name,created_at&order=created_at.desc",c.service,1,5),
+     sbPage(c.url+"/rest/v1/student_data?select=user_id",c.service,1,1),
+     sbPage(c.url+"/rest/v1/student_data?select=user_id&updated_at=gte."+encodeURIComponent(week),c.service,1,1),
+     sbPage(c.url+"/rest/v1/admin_questions?select=id",c.service,1,1)
     ]);
-    const week=Date.now()-7*24*60*60*1000;
-    return json({stats:{students:students.length,questions:questions.length,activeStudents:data.filter(x=>x.updated_at&&Date.parse(x.updated_at)>=week).length,trackedStudents:data.length},recentStudents:students.slice(0,5)},200,rotated);
+    return json({stats:{students:students.total,questions:questions.total,activeStudents:active.total,trackedStudents:tracked.total},recentStudents:students.rows},200,rotated);
    }
    if(path==="admin/students"&&request.method==="GET"){
-    const [students,data]=await Promise.all([
-     sb(c.url+"/rest/v1/student_profiles?select=id,username,display_name,created_at&order=created_at.desc&limit=1000",c.service),
-     sb(c.url+"/rest/v1/student_data?select=user_id,updated_at&limit=1000",c.service)
-    ]);
+    const page=pageNumber(request),result=await sbPage(c.url+"/rest/v1/student_profiles?select=id,username,display_name,created_at&order=created_at.desc",c.service,page,25);
+    const ids=result.rows.map(s=>s.id),data=ids.length?await sb(c.url+"/rest/v1/student_data?select=user_id,updated_at&user_id=in.("+ids.map(encodeURIComponent).join(",")+")",c.service):[];
     const byId=new Map(data.map(x=>[x.user_id,x]));
-    return json({students:students.map(s=>{const d=byId.get(s.id);return {...s,last_activity:d?.updated_at||null}})},200,rotated);
+    return json({students:result.rows.map(s=>{const d=byId.get(s.id);return {...s,last_activity:d?.updated_at||null}}),page,total:result.total,page_size:25},200,rotated);
    }
    if(path==="admin/students/update"&&request.method==="POST"){
     const b=await body(request),id=String(b.id||""),display_name=String(b.display_name||"").trim();
@@ -146,8 +189,8 @@ export async function onRequest({request,env}){
     return json({ok:true},200,rotated);
    }
    if(path==="admin/questions"&&request.method==="GET"){
-    const rows=await sb(c.url+"/rest/v1/admin_questions?select=id,title,chapter,difficulty,question,options,correct_answer,explanation,enabled,created_at,updated_at&order=created_at.desc&limit=1000",c.service);
-    return json({questions:rows},200,rotated);
+    const page=pageNumber(request),result=await sbPage(c.url+"/rest/v1/admin_questions?select=id,title,chapter,difficulty,question,options,correct_answer,explanation,enabled,created_at,updated_at&order=created_at.desc",c.service,page,25);
+    return json({questions:result.rows,page,total:result.total,page_size:25},200,rotated);
    }
    if(path==="admin/questions"&&(request.method==="POST"||request.method==="PUT")){
     const b=await body(request),title=String(b.title||"").trim(),chapter=String(b.chapter||"").trim(),question=String(b.question||"").trim(),explanation=String(b.explanation||"").trim(),options=Array.isArray(b.options)?b.options.map(x=>String(x).trim()).filter(Boolean):[],correct_answer=Number(b.correct_answer);
@@ -178,34 +221,35 @@ export async function onRequest({request,env}){
    if(env.GEMINI_API_KEY){
     const contents=history.map(x=>({role:x.role==="assistant"?"model":"user",parts:[{text:x.content}]}));
     contents.push({role:"user",parts:[{text:message}]});
-    const primaryBody={systemInstruction:{parts:[{text:system}]},contents,generationConfig:{maxOutputTokens:1000}};
-    let response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify(primaryBody)});
-    let raw=await response.text();
-    let data={};try{data=raw?JSON.parse(raw):{}}catch(_){data={}};
-    if(response.status===503){
-     console.warn("[ai/chat] Flash-Lite overloaded; trying Gemini Flash fallback");
-     response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{maxOutputTokens:1000,thinkingConfig:{thinkingLevel:"low"}}})});
-     raw=await response.text();
-     data={};try{data=raw?JSON.parse(raw):{}}catch(_){data={}};
-    }
-    if(!response.ok){
-     const providerMessage=String(data.error?.message||data.message||"No provider error message").slice(0,500);
-     console.error("[ai/chat] Gemini provider error",{status:response.status,message:providerMessage});
-     return json({error:"المساعد مشغول حاليًا. حاول مرة أخرى بعد قليل."},502);
-    }
-    const reply=(data.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("").trim();
-    if(!reply)return json({error:"لم يصل رد من المساعد."},502);
-    return json({reply});
+    const geminiRequest=body=>timedText("https://generativelanguage.googleapis.com/v1beta/models/"+body.model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify(body.payload)});
+    try{
+     const primaryPayload={systemInstruction:{parts:[{text:system}]},contents,generationConfig:{maxOutputTokens:1000}};
+     let result=await geminiRequest({model:"gemini-3.5-flash-lite",payload:primaryPayload}),response=result.response,data={};
+     try{data=result.text?JSON.parse(result.text):{}}catch(_){data={}}
+     if(response.status===503){
+      console.warn("[ai/chat] Flash-Lite unavailable; trying Gemini Flash",{status:response.status});
+      result=await geminiRequest({model:"gemini-3.8-flash",payload:{systemInstruction:{parts:[{text:system}]},contents,generationConfig:{maxOutputTokens:1000,thinkingConfig:{thinkingLevel:"low"}}}});
+      response=result.response;try{data=result.text?JSON.parse(result.text):{}}catch(_){data={}}
+     }
+     if(response.ok){
+      const reply=(data.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("").trim();
+      if(reply)return json({reply});
+     }
+     console.warn("[ai/chat] Gemini unavailable",{status:response.status});
+    }catch(error){console.warn("[ai/chat] Gemini request failed",{name:error.name||"Error"})}
    }
    if(env.OPENAI_API_KEY){
-    const messages=[{role:"system",content:system},...history,{role:"user",content:message}];
-    const response=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+env.OPENAI_API_KEY},body:JSON.stringify({model:"gpt-4o-mini",messages,max_tokens:1200})});
-    const data=await response.json();if(!response.ok)throw new Error("فشل مزود OpenAI.");
-    const reply=String(data.choices?.[0]?.message?.content||"").trim();
-    if(!reply)return json({error:"لم يصل رد من المساعد."},502);
-    return json({reply});
+    try{
+     const messages=[{role:"system",content:system},...history,{role:"user",content:message}];
+     const result=await timedText("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+env.OPENAI_API_KEY},body:JSON.stringify({model:"gpt-4o-mini",messages,max_tokens:1200})});
+     let data={};try{data=result.text?JSON.parse(result.text):{}}catch(_){data={}}
+     if(!result.response.ok){console.warn("[ai/chat] OpenAI unavailable",{status:result.response.status});return json({error:"المساعد مشغول حاليًا. حاول مرة أخرى بعد قليل."},502)}
+     const reply=String(data.choices?.[0]?.message?.content||"").trim();
+     if(!reply)return json({error:"لم يصل رد من المساعد."},502);
+     return json({reply});
+    }catch(error){console.error("[ai/chat] OpenAI request failed",{name:error.name||"Error"});return json({error:"المساعد مشغول حاليًا. حاول مرة أخرى بعد قليل."},502)}
    }
-   return json({error:"المساعد الذكي غير مفعّل بعد؛ تعمل الردود المدمجة حاليًا."},503);
+   return json({error:"المساعد مشغول حاليًا. حاول مرة أخرى بعد قليل."},502);
   }
   if(path==="questions/start"&&request.method==="POST"){
    const session=await currentUser(request,c);if(!session)return json({error:"سجّل الدخول لبدء الاختبار."},401);
@@ -240,11 +284,12 @@ export async function onRequest({request,env}){
   }
   return json({error:"المسار غير موجود."},404);
  }catch(e){
+  if(e instanceof ApiError)return json({error:e.message},e.status);
   const m=String(e.message||"");
   if(path==="auth/register"&&/already registered|already been registered|already exists|duplicate key|unique constraint/i.test(m))return json({error:"اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر."},409);
   if(/duplicate key|unique constraint/i.test(m))return json({error:"تم تسجيل هذه الإجابة بالفعل."},409);
   if(/Invalid login credentials/i.test(m))return json({error:"اسم المستخدم أو كلمة المرور غير صحيحة."},401);
-  if(path==="ai/chat"){console.error("[ai/chat] internal request error",{message:m.slice(0,500)});return json({error:"تعذر إكمال الطلب بسبب خطأ داخلي. حاول لاحقًا."},500)}
+  if(path==="ai/chat"){console.error("[ai/chat] internal request error",{name:e.name||"Error"});return json({error:"تعذر إكمال الطلب بسبب خطأ داخلي. حاول لاحقًا."},500)}
   return json({error:"تعذر إكمال الطلب بسبب خطأ داخلي. حاول لاحقًا."},500);
  }
 }
