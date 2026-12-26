@@ -3474,6 +3474,287 @@ body.reduce-site-motion #homeParticles{display:none}
   render();
 })();
 </script>
+<script id="curriculumLearningModules">
+(function () {
+  const lab = document.getElementById('rxLab');
+  if (!lab || document.getElementById('cl27LearningTools')) return;
+
+  const style = document.createElement('style');
+  style.textContent = `
+    #cl27LearningTools{display:grid;gap:14px;margin-top:22px}
+    .cl27-module{min-width:0;padding:clamp(16px,3vw,22px);border:1px solid var(--line,#d6dde0);border-radius:18px;background:var(--card,#fff);color:var(--ink,#172126)}
+    .cl27-module h2{margin:0 0 6px}
+    .cl27-module p{line-height:1.65}
+    .cl27-module-intro{margin:0 0 14px;color:var(--mute,#64727a)}
+    .cl27-module-controls{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end}
+    .cl27-module-controls label{display:grid;gap:6px;color:var(--mute,#64727a);font-size:.88rem}
+    .cl27-module select,.cl27-module button{min-height:42px;padding:9px 12px;border:1px solid var(--line,#d6dde0);border-radius:10px;background:var(--bg2,#f3f6f7);color:var(--ink,#172126);font:inherit}
+    .cl27-module button{cursor:pointer;font-weight:750}
+    .cl27-module button:hover{border-color:var(--tq,#258398)}
+    .cl27-module button:focus-visible,.cl27-module select:focus-visible{outline:3px solid var(--tq,#258398);outline-offset:2px}
+    .cl27-module-result{margin-top:14px}
+    .cl27-module-result:empty{display:none}
+    .cl27-module-note{margin:0 0 12px;padding:10px 12px;border-inline-start:4px solid var(--gold,#c89b54);border-radius:9px;background:var(--bg2,#f3f6f7);line-height:1.6}
+    .cl27-route-step{margin-top:10px;padding:12px;border:1px solid var(--line,#d6dde0);border-radius:12px;background:var(--bg2,#f3f6f7)}
+    .cl27-route-step h3{margin:0 0 7px;font-size:1rem}
+    .cl27-route-equation{margin:0;padding:9px;border-radius:8px;background:var(--card,#fff);direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;font:1rem/1.8 Cambria,Georgia,serif}
+    .cl27-route-step p{margin:8px 0 0}
+    .cl27-choice-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    .cl27-choice{min-width:120px}
+    .cl27-choice[aria-pressed="true"]{border-color:var(--tq,#258398);box-shadow:0 0 0 2px color-mix(in srgb,var(--tq,#258398) 25%,transparent)}
+    .cl27-feedback{margin:10px 0 0;padding:10px 12px;border-radius:9px;background:var(--bg2,#f3f6f7)}
+    .cl27-feedback[data-state="bad"]{border-inline-start:4px solid #b44b42}
+    .cl27-feedback[data-state="good"]{border-inline-start:4px solid #39815f}
+    .cl27-start{margin-top:12px}
+    @media(max-width:640px){.cl27-module-controls{grid-template-columns:1fr}.cl27-choice{flex:1 1 100%}}
+  `;
+  document.head.appendChild(style);
+
+  const root = document.createElement('section');
+  root.id = 'cl27LearningTools';
+  root.innerHTML = `
+    <section class="cl27-module" aria-labelledby="cl27OrganicTitle">
+      <h2 id="cl27OrganicTitle">مستكشف مسارات التحويل العضوي</h2>
+      <p class="cl27-module-intro">اختار مادة البداية والناتج. هتشوف مسارًا دراسيًا متاحًا مع المعادلة والشرط؛ لو مفيش مسار معروف في الخريطة، الأداة هتقول لك بدل ما تخمّن.</p>
+      <div class="cl27-module-controls">
+        <label for="cl27RouteFrom">من</label>
+        <label for="cl27RouteTo">إلى</label>
+        <span aria-hidden="true"></span>
+        <select id="cl27RouteFrom"></select>
+        <select id="cl27RouteTo"></select>
+        <button id="cl27RouteShow" type="button">اعرض المسار</button>
+      </div>
+      <div id="cl27RouteResult" class="cl27-module-result" aria-live="polite"></div>
+    </section>
+    <section class="cl27-module" aria-labelledby="cl27UnknownTitle">
+      <h2 id="cl27UnknownTitle">تحدي تحليل عينة مجهولة</h2>
+      <p class="cl27-module-intro">اختار اختبارًا، اقرأ الملاحظة، وبعدها حدّد الأيون. العينة والنتائج محاكاة رقمية؛ ما تنفّذش اختبارات كيميائية اعتمادًا على الموقع.</p>
+      <button id="cl27UnknownStart" class="cl27-start" type="button">ابدأ عينة جديدة</button>
+      <div id="cl27UnknownStage" class="cl27-module-result" aria-live="polite"></div>
+    </section>`;
+  lab.appendChild(root);
+
+  const compounds = {
+    petroleum: 'منتجات بترولية طويلة السلسلة',
+    ethene: 'الإيثين',
+    ethanol: 'الإيثانول',
+    bromoethane: 'بروميد الإيثيل',
+    bromopropane2: '2-بروموبروبان',
+    propene: 'البروبين',
+    propanol2: '2-بروبانول',
+    acetone: 'الأسيتون',
+    benzene: 'البنزين',
+    chlorobenzene: 'الكلوروبنزين',
+    phenol: 'الفينول'
+  };
+  const transformations = [
+    { from:'petroleum', to:'ethene', equation:'سلاسل هيدروكربونية طويلة ⟶ جزيئات أصغر، منها الإيثين', conditions:'التكسير الصناعي للمواد البترولية.', note:'المواد البترولية خليط؛ لذلك لا توجد معادلة موزونة واحدة ثابتة لهذه الخطوة.' },
+    { from:'ethene', to:'ethanol', equation:'CH₂=CH₂ + H₂O → CH₃CH₂OH', conditions:'هيدرة حفزية؛ حمض الكبريتيك المخفف عند 110°C في مسار المنهج.', note:'تُضاف عناصر الماء إلى الرابطة الثنائية.' },
+    { from:'ethanol', to:'ethene', equation:'C₂H₅OH → C₂H₄ + H₂O', conditions:'حمض كبريتيك مركز، 180°C؛ تحول نظري فقط.', note:'نزع جزيء ماء من جزيء الإيثانول.' },
+    { from:'ethanol', to:'bromoethane', equation:'C₂H₅OH + HBr → C₂H₅Br + H₂O', conditions:'إحلال مجموعة OH بهاليد الهيدروجين؛ معادلة تعليمية.', note:'تحويل الإيثانول إلى هاليد ألكيل.' },
+    { from:'bromoethane', to:'ethanol', equation:'C₂H₅Br + KOH(aq) → C₂H₅OH + KBr', conditions:'هيدروكسيد بوتاسيوم مائي مع التسخين؛ محاكاة فقط.', note:'تحلل مائي لهاليد الألكيل.' },
+    { from:'propene', to:'propanol2', equation:'CH₃CH=CH₂ + H₂O → CH₃CH(OH)CH₃', conditions:'هيدرة حفزية بوجود H₂SO₄.', note:'يتكون 2-بروبانول وفق اتجاه ماركونيكوف.' },
+    { from:'propene', to:'bromopropane2', equation:'CH₃CH=CH₂ + HBr → CH₃CHBrCH₃', conditions:'إضافة HBr؛ اتجاه الإضافة وفق قاعدة ماركونيكوف.', note:'الناتج 2-بروموبروبان.' },
+    { from:'propanol2', to:'acetone', equation:'CH₃CH(OH)CH₃ + [O] → CH₃COCH₃ + H₂O', conditions:'أكسدة كحول ثانوي؛ تعرض كمحاكاة.', note:'يتكون الأسيتون (البروبانون).' },
+    { from:'benzene', to:'chlorobenzene', equation:'C₆H₆ + Cl₂ → C₆H₅Cl + HCl', conditions:'حفاز FeCl₃، مع غياب ضوء الشمس.', note:'إحلال ذرة هيدروجين من الحلقة بذرة كلور.' },
+    { from:'chlorobenzene', to:'phenol', equation:'C₆H₅Cl + NaOH(aq) → C₆H₅OH + NaCl', conditions:'تحول صناعي نظري عند 300°C و300 atm؛ لا تجربة عملية.', note:'تحلل مائي للكلوروبنزين.' },
+    { from:'phenol', to:'benzene', equation:'C₆H₅OH + Zn → C₆H₆ + ZnO', conditions:'تحول منهجي مع الزنك؛ محاكاة فقط.', note:'إزالة الأكسجين من الفينول في خريطة التحويلات.' }
+  ];
+
+  const fromSelect = root.querySelector('#cl27RouteFrom');
+  const toSelect = root.querySelector('#cl27RouteTo');
+  const routeResult = root.querySelector('#cl27RouteResult');
+  Object.entries(compounds).forEach(([id, label]) => {
+    const fromOption = document.createElement('option');
+    fromOption.value = id;
+    fromOption.textContent = label;
+    fromSelect.appendChild(fromOption);
+    const toOption = fromOption.cloneNode(true);
+    toSelect.appendChild(toOption);
+  });
+  fromSelect.value = 'petroleum';
+  toSelect.value = 'ethanol';
+
+  function findPath(start, finish) {
+    if (start === finish) return [];
+    const queue = [{ node:start, path:[] }];
+    const seen = new Set([start]);
+    while (queue.length) {
+      const current = queue.shift();
+      for (const edge of transformations.filter(item => item.from === current.node)) {
+        const path = current.path.concat(edge);
+        if (edge.to === finish) return path;
+        if (!seen.has(edge.to)) {
+          seen.add(edge.to);
+          queue.push({ node:edge.to, path });
+        }
+      }
+    }
+    return null;
+  }
+
+  root.querySelector('#cl27RouteShow').addEventListener('click', () => {
+    routeResult.replaceChildren();
+    const path = findPath(fromSelect.value, toSelect.value);
+    if (path && path.length === 0) {
+      routeResult.textContent = 'اختار مادتين مختلفتين لعرض التحويل.';
+      return;
+    }
+    if (!path) {
+      routeResult.textContent = 'مفيش مسار مدرج بين المادتين دول في الخريطة الحالية. جرّب اختيارًا تانيًا.';
+      return;
+    }
+    const summary = document.createElement('p');
+    summary.className = 'cl27-module-note';
+    summary.textContent = `المسار فيه ${path.length} ${path.length === 1 ? 'خطوة' : 'خطوات'}. راجع الشرط قبل مقارنة الناتج.`;
+    routeResult.appendChild(summary);
+    path.forEach((step, index) => {
+      const card = document.createElement('article');
+      card.className = 'cl27-route-step';
+      const title = document.createElement('h3');
+      title.textContent = `${index + 1}. ${compounds[step.from]} → ${compounds[step.to]}`;
+      const equation = document.createElement('pre');
+      equation.className = 'cl27-route-equation';
+      equation.textContent = step.equation;
+      const conditions = document.createElement('p');
+      conditions.textContent = `الشرط: ${step.conditions}`;
+      const note = document.createElement('p');
+      note.textContent = step.note;
+      card.append(title, equation, conditions, note);
+      routeResult.appendChild(card);
+    });
+  });
+
+  const samples = [
+    { formula:'CuSO₄', anion:'SO₄²⁻', anionTest:'barium', anionObservation:'يتكون راسب أبيض من BaSO₄ لا يذوب في الحمض المخفف.', anionEquation:'Ba²⁺ + SO₄²⁻ → BaSO₄↓', cation:'Cu²⁺', cationTest:'hydroxide', cationObservation:'يتكون راسب أزرق من Cu(OH)₂.', cationEquation:'Cu²⁺ + 2OH⁻ → Cu(OH)₂↓' },
+    { formula:'FeSO₄', anion:'SO₄²⁻', anionTest:'barium', anionObservation:'يتكون راسب أبيض من BaSO₄ لا يذوب في الحمض المخفف.', anionEquation:'Ba²⁺ + SO₄²⁻ → BaSO₄↓', cation:'Fe²⁺', cationTest:'hydroxide', cationObservation:'يتكون راسب أخضر من Fe(OH)₂، وقد يتحول للبني بالأكسدة في الهواء.', cationEquation:'Fe²⁺ + 2OH⁻ → Fe(OH)₂↓' },
+    { formula:'FeCl₃', anion:'Cl⁻', anionTest:'silver', anionObservation:'يتكون راسب أبيض من AgCl، ويذوب في النشادر.', anionEquation:'Ag⁺ + Cl⁻ → AgCl↓', cation:'Fe³⁺', cationTest:'hydroxide', cationObservation:'يتكون راسب بني محمر من Fe(OH)₃.', cationEquation:'Fe³⁺ + 3OH⁻ → Fe(OH)₃↓' },
+    { formula:'NH₄Cl', anion:'Cl⁻', anionTest:'silver', anionObservation:'يتكون راسب أبيض من AgCl، ويذوب في النشادر.', anionEquation:'Ag⁺ + Cl⁻ → AgCl↓', cation:'NH₄⁺', cationTest:'ammonium', cationObservation:'في المحاكاة يظهر NH₃، ويحوّل ورقة تباع الشمس الحمراء المبللة إلى الأزرق.', cationEquation:'NH₄⁺ + OH⁻ → NH₃↑ + H₂O' }
+  ];
+  const stage = root.querySelector('#cl27UnknownStage');
+  const startButton = root.querySelector('#cl27UnknownStart');
+  let sample = null;
+  let previousSample = -1;
+  let feedback = null;
+
+  function setFeedback(container, message, state) {
+    if (!feedback || feedback.parentElement !== container) {
+      feedback = document.createElement('p');
+      feedback.className = 'cl27-feedback';
+      container.appendChild(feedback);
+    }
+    feedback.dataset.state = state;
+    feedback.textContent = message;
+  }
+  function resetFeedback(container) {
+    feedback = null;
+    container.replaceChildren();
+  }
+  function makeChoices(container, titleText, choices, onChoose) {
+    const title = document.createElement('h3');
+    title.textContent = titleText;
+    const list = document.createElement('div');
+    list.className = 'cl27-choice-list';
+    choices.forEach(choice => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'cl27-choice';
+      button.textContent = choice.label;
+      button.addEventListener('click', () => onChoose(choice.value, container));
+      list.appendChild(button);
+    });
+    container.append(title, list);
+  }
+  function showAnionTest() {
+    resetFeedback(stage);
+    const intro = document.createElement('p');
+    intro.textContent = 'عينة مجهولة: اختار الكاشف اللي يدي علامة مناسبة للكشف عن الشق الحمضي.';
+    stage.appendChild(intro);
+    makeChoices(stage, 'اختار الاختبار', [
+      { value:'acid', label:'حمض مخفف' },
+      { value:'barium', label:'BaCl₂' },
+      { value:'silver', label:'AgNO₃' }
+    ], value => {
+      if (value !== sample.anionTest) {
+        setFeedback(stage, 'الاختبار ده مش العلامة التأكيدية المناسبة هنا. راجع وظيفة كل كاشف وجرّب تاني.', 'bad');
+        return;
+      }
+      showAnionId();
+    });
+  }
+  function showAnionId() {
+    resetFeedback(stage);
+    const observation = document.createElement('p');
+    observation.textContent = `الملاحظة: ${sample.anionObservation}`;
+    const equation = document.createElement('pre');
+    equation.className = 'cl27-route-equation';
+    equation.textContent = sample.anionEquation;
+    stage.append(observation, equation);
+    makeChoices(stage, 'ما الأنيون الذي تدل عليه الملاحظة؟', [
+      { value:'Cl⁻', label:'Cl⁻' },
+      { value:'SO₄²⁻', label:'SO₄²⁻' }
+    ], value => {
+      if (value !== sample.anion) {
+        setFeedback(stage, 'الإجابة مش مطابقة للراسب أو ذوبانه. ارجع للعلامة واختار تاني.', 'bad');
+        return;
+      }
+      setFeedback(stage, 'صحيح. نكمل تحديد الكاتيون.', 'good');
+      window.setTimeout(showCationTest, 650);
+    });
+  }
+  function showCationTest() {
+    resetFeedback(stage);
+    const intro = document.createElement('p');
+    intro.textContent = 'بعد تحديد الأنيون، اختار اختبار الكاتيون المناسب في المحاكاة.';
+    stage.appendChild(intro);
+    const expected = sample.cationTest;
+    const choices = [
+      { value:'hydroxide', label:'NaOH(aq) للأيونات الفلزية' },
+      { value:'ammonium', label:'NaOH(aq) مع تسخين المحاكاة للأمونيوم' }
+    ];
+    makeChoices(stage, 'اختار الاختبار', choices, value => {
+      if (value !== expected) {
+        setFeedback(stage, 'اختيار غير مناسب لهذه العينة. فرّق بين اختبار الرواسب واختبار أيون الأمونيوم.', 'bad');
+        return;
+      }
+      showCationId();
+    });
+  }
+  function showCationId() {
+    resetFeedback(stage);
+    const observation = document.createElement('p');
+    observation.textContent = `الملاحظة: ${sample.cationObservation}`;
+    const equation = document.createElement('pre');
+    equation.className = 'cl27-route-equation';
+    equation.textContent = sample.cationEquation;
+    stage.append(observation, equation);
+    makeChoices(stage, 'ما الكاتيون الذي تدل عليه الملاحظة؟', [
+      { value:'Cu²⁺', label:'Cu²⁺' },
+      { value:'Fe²⁺', label:'Fe²⁺' },
+      { value:'Fe³⁺', label:'Fe³⁺' },
+      { value:'NH₄⁺', label:'NH₄⁺' }
+    ], value => {
+      if (value !== sample.cation) {
+        setFeedback(stage, 'الإجابة مش مطابقة للون الراسب أو الغاز الناتج. راجع العلامة وحاول تاني.', 'bad');
+        return;
+      }
+      resetFeedback(stage);
+      const done = document.createElement('p');
+      done.className = 'cl27-feedback';
+      done.dataset.state = 'good';
+      done.textContent = `إجابة صحيحة: العينة ${sample.formula} وتحتوي ${sample.anion} و${sample.cation}.`;
+      stage.appendChild(done);
+    });
+  }
+  startButton.addEventListener('click', () => {
+    let next = Math.floor(Math.random() * samples.length);
+    if (samples.length > 1 && next === previousSample) next = (next + 1) % samples.length;
+    previousSample = next;
+    sample = samples[next];
+    showAnionTest();
+  });
+})();
+</script>
 <script id="balancedHumorSystem">
 (function(){
  'use strict';
