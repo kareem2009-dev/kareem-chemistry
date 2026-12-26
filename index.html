@@ -1704,6 +1704,22 @@ pre,code{max-width:100%;overflow-x:auto}
  </div>
  <div id="studentMistakeList" class="student-mistake-list" style="margin-top:12px"></div>
 </div>
+<div class="card" id="leaderboardCard" style="margin:14px 0">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 style="margin:0">🏆 لوحة الشرف الأسبوعية</h3><span class="tag">تتجدد كل أسبوع</span></div>
+ <p class="student-muted">المشاركة اختيارية وباسم مستعار فقط. كل إجابة صحيحة على سؤال من بنك الأسئلة السحابي تمنح 10 نقاط مرة واحدة لكل سؤال في الأسبوع.</p>
+ <p id="leaderboardStatus" class="student-muted" role="status" aria-live="polite">جارٍ تحميل الترتيب…</p>
+ <ol id="leaderboardList" class="leaderboard-list"></ol>
+ <div id="leaderboardMemberPanel" hidden style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
+  <label for="leaderboardAlias">اسم مستعار (2–24 حرفًا)</label>
+  <input id="leaderboardAlias" class="in" maxlength="24" autocomplete="off" placeholder="اكتب اسمًا مستعارًا">
+  <label class="remember-row" style="margin-top:8px"><input id="leaderboardConsent" type="checkbox"> أوافق على ظهور الاسم المستعار والنقاط الأسبوعية للطلاب.</label>
+  <div class="student-actions" style="margin-top:10px">
+   <button class="btn p" id="leaderboardJoin" type="button" disabled>اشترك باسم مستعار</button>
+   <button class="btn" id="leaderboardLeave" type="button" hidden>إيقاف المشاركة</button>
+  </div>
+ </div>
+ <p id="leaderboardParticipationStatus" class="student-muted" role="status" aria-live="polite">سجّل الدخول لو حابب تشارك.</p>
+</div>
 <div class="student-two">
  <div class="card"><h3>✅ خطة مذاكرتي اليومية</h3><p>اختار المهام اللي أنجزتها؛ التقدم بيتحفظ تلقائيًا لليوم الحالي.</p><div id="studentTasks">
  <label class="student-task"><input type="checkbox" data-task="lesson"> مذاكرة جزء من الدرس</label>
@@ -2484,7 +2500,63 @@ resize();choose();qcalc();
   const n=Object.values(done).filter(Boolean).length,p=Math.round(n/5*100);$('studentToday').textContent=p+'%';$('studentTodayBar').style.width=p+'%';$('studentTaskCount').textContent=`${n} من 5 مهام مكتملة`;$('studentTodayText').textContent=n===5?'ممتاز! أنجزت خطة اليوم.':'كمّل المهام المتبقية حسب وقتك.';
   $('studentNotes').value=read('kareemStudentNotes','');refreshMistakes();
  }
- window.refreshStudentDashboard=refresh;
+ window.refreshLeaderboard=async function(){
+  const status=$('leaderboardStatus'),list=$('leaderboardList'),panel=$('leaderboardMemberPanel'),participation=$('leaderboardParticipationStatus');
+  if(!status||!list||!panel||!participation)return;
+  try{
+   const response=await fetch('/api/leaderboard',{credentials:'same-origin'}),data=await response.json();
+   if(!response.ok)throw new Error(data.error||'تعذر تحميل لوحة الشرف.');
+   const leaders=Array.isArray(data.leaders)?data.leaders:[];
+   list.replaceChildren();
+   if(!leaders.length){const empty=document.createElement('li');empty.textContent='لسه مفيش نقاط هذا الأسبوع. ابدأ بحل أسئلة التحدي السحابي من بنك الأسئلة.';list.appendChild(empty)}
+   leaders.slice(0,10).forEach((person,index)=>{const row=document.createElement('li');row.className='leaderboard-row';
+    const rank=document.createElement('b');rank.textContent='#'+(index+1);const alias=document.createElement('span');alias.textContent=String(person.alias||'طالب');
+    const score=document.createElement('strong');score.textContent=String(Number(person.points)||0)+' نقطة';row.append(rank,alias,score);list.appendChild(row)
+   });
+   status.textContent='أعلى 10 مشاركين لهذا الأسبوع · الإجابة الصحيحة على سؤال مختلف = 10 نقاط.';
+  }catch(error){status.textContent=error.message||'تعذر تحميل لوحة الشرف.';list.replaceChildren()}
+  try{
+   const response=await fetch('/api/leaderboard/me',{credentials:'same-origin'});
+   if(response.status===401){panel.hidden=true;participation.textContent='سجّل الدخول عشان تشارك باسم مستعار؛ ترتيب الأسبوع متاح للمشاهدة.';return}
+   const data=await response.json();if(!response.ok)throw new Error(data.error||'تعذر التحقق من المشاركة.');
+   const participant=data.participant;panel.hidden=false;
+   $('leaderboardAlias').value=participant&&participant.opted_in?participant.alias:'';
+   $('leaderboardConsent').checked=!!(participant&&participant.opted_in);
+   $('leaderboardJoin').textContent=participant&&participant.opted_in?'حفظ الاسم المستعار':'اشترك باسم مستعار';
+   $('leaderboardLeave').hidden=!(participant&&participant.opted_in);
+   participation.textContent=participant&&participant.opted_in?'مشاركتك مفعّلة باسم '+participant.alias+'. تقدر تغيّر الاسم أو توقف المشاركة.':'اختار اسمًا مستعارًا ووافق على ظهوره قبل الاشتراك.';
+   syncLeaderboardJoin();
+  }catch(error){panel.hidden=true;participation.textContent=error.message||'تعذر التحقق من المشاركة.'}
+};
+function syncLeaderboardJoin(){
+ const input=$('leaderboardAlias'),consent=$('leaderboardConsent'),button=$('leaderboardJoin');if(!input||!consent||!button)return;
+ const alias=String(input.value||'').normalize('NFC').trim().replace(/\s+/g,' '),length=Array.from(alias).length;
+ button.disabled=!consent.checked||length<2||length>24||!/^[A-Za-z0-9_\u0600-\u06FF -]+$/.test(alias);
+}
+$('leaderboardAlias').addEventListener('input',syncLeaderboardJoin);
+$('leaderboardConsent').addEventListener('change',syncLeaderboardJoin);
+$('leaderboardJoin').addEventListener('click',async()=>{
+ const alias=$('leaderboardAlias').value.normalize('NFC').trim().replace(/\s+/g,' ');
+ if(!$('leaderboardConsent').checked){$('leaderboardParticipationStatus').textContent='علّم على الموافقة قبل الاشتراك.';return}
+ const button=$('leaderboardJoin');button.disabled=true;
+ try{
+  const response=await fetch('/api/leaderboard/join',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({alias,consent:true})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'تعذر الاشتراك.');
+  $('leaderboardParticipationStatus').textContent='اتفعّلت مشاركتك باسم '+data.participant.alias+'.';await window.refreshLeaderboard();
+ }catch(error){$('leaderboardParticipationStatus').textContent=error.message||'تعذر الاشتراك.'}
+ finally{syncLeaderboardJoin()}
+});
+$('leaderboardLeave').addEventListener('click',async()=>{
+ if(!confirm('إيقاف المشاركة هيحذف الاسم المستعار من لوحة الشرف. تقدر تشترك مرة تانية بعدين.'))return;
+ const button=$('leaderboardLeave');button.disabled=true;
+ try{
+  const response=await fetch('/api/leaderboard/leave',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'تعذر إيقاف المشاركة.');
+  $('leaderboardParticipationStatus').textContent='اتوقفت المشاركة واتشال الاسم المستعار من اللوحة.';await window.refreshLeaderboard();
+ }catch(error){$('leaderboardParticipationStatus').textContent=error.message||'تعذر إيقاف المشاركة.'}
+ finally{button.disabled=false}
+});
+window.refreshStudentDashboard=refresh;
  $('studentMistakeChapter').addEventListener('change',refreshMistakes);
  $('studentMistakeStart').addEventListener('click',()=>{if(typeof window.startMistakeReview==='function')window.startMistakeReview($('studentMistakeChapter').value)});
  $('studentName').addEventListener('input',e=>{try{localStorage.setItem('kareemStudentName',JSON.stringify(e.target.value.trim()))}catch(_){};refreshGreeting()});
@@ -2498,7 +2570,7 @@ resize();choose();qcalc();
  $('focusStart').addEventListener('click',()=>{if(handle||remaining<=0)return;$('focusStatus').textContent='جلسة التركيز شغالة… خليك مع مهمة واحدة.';handle=setInterval(()=>{remaining=Math.max(0,remaining-1);clock();if(!remaining){stop();$('focusStatus').textContent='انتهت جلسة التركيز! خُد راحة قصيرة.';try{localStorage.setItem('kareemFocusCompleted',String((+(localStorage.getItem('kareemFocusCompleted')||0))+1))}catch(_){}}},1000)});
  $('focusPause').addEventListener('click',()=>{stop();$('focusStatus').textContent='المؤقت متوقف مؤقتًا.'});
  $('focusReset').addEventListener('click',()=>{stop();remaining=total=1500;clock();$('focusStatus').textContent='اتصفّر المؤقت. جاهز تبدأ من جديد.'});
- addEventListener('hashchange',()=>{if(location.hash==='#student')refresh()});refresh();clock();
+ addEventListener('hashchange',()=>{if(location.hash==='#student'){refresh();window.refreshLeaderboard()}});refresh();window.refreshLeaderboard();clock();
 })();
 </script>
 
@@ -2815,7 +2887,7 @@ async function loadAdminQuestions(){
   if(!response.ok)return;
   const data=await response.json();
   const questions=(data.questions||[]).map(q=>['M',q.question,(q.options||[]).map(x=>String(x)),null,'',q.id]);
-  if(questions.length)CH.push({id:99,ic:'✦',t:'أسئلة إضافية من المدرّس',q:questions});
+  if(questions.length)CH.push({id:99,ic:'✦',t:'أسئلة التحدي السحابي ولوحة الشرف',q:questions});
  }catch(_){}
 }
 
@@ -2891,6 +2963,7 @@ function finish(timeUp=false){
  if(quizTimer){clearInterval(quizTimer);quizTimer=null}
  const n=S.qs.length,ok=S.pick.filter((p,i)=>p===S.qs[i].a).length,pc=Math.round(ok/n*100);
  const b=rd(BK,{});b[S.c.id]={best:Math.max(pc,(b[S.c.id]||{}).best||0),last:pc};wr(BK,b);
+ if(S.c.id===99&&typeof window.refreshLeaderboard==='function')try{window.refreshLeaderboard()}catch(_){}
  const msg=timeUp?'انتهى الوقت. راجع إجاباتك وتفسيرات الأسئلة قبل المحاولة التالية.':pc>=90?'🏆 ممتاز! مستواك رائع، كمّل بنفس القوة.':pc>=75?'👏 جيد جدًا! راجع الأسئلة الخاطئة وهتوصل للدرجة النهائية.':pc>=50?'👍 مستوى مقبول، راجع تفسيرات الأخطاء وأعد المحاولة.':'💪 ما تقلقش، ابدأ بمراجعة الباب من جديد وحاول تاني — التكرار هو سر التفوق.';
  $('bqQ').hidden=true;$('bqRes').hidden=false;
  const missed=S.qs.map((q,i)=>({q,p:S.pick[i],i})).filter(x=>x.p!==x.q.a);
@@ -2996,14 +3069,14 @@ g('lout').innerHTML=a===b?'المادتان متكافئتان تمامًا.':'�
  function signedOut(){
   gate.hidden=false;
   $id('authForms').hidden=false;$id('accountSignedIn').hidden=true;$id('adminArea').hidden=true;
-  state('غير مسجل الدخول');
+  state('غير مسجل الدخول');if(window.refreshLeaderboard)window.refreshLeaderboard();
  }
  function signedIn(user){
   gate.hidden=true;
   $id('authForms').hidden=true;$id('accountSignedIn').hidden=false;
   $id('accountWelcome').textContent='أهلًا '+(user.display_name||user.username)+' — @'+user.username;
   $id('adminArea').hidden=user.role!=='admin';
-  state(user.role==='admin'?'مسجل الدخول · مسؤول':'مسجل الدخول · طالب');
+  state(user.role==='admin'?'مسجل الدخول · مسؤول':'مسجل الدخول · طالب');if(window.refreshLeaderboard)window.refreshLeaderboard();
  }
  async function refreshSession(){
   try{
@@ -4540,5 +4613,6 @@ body.reduce-site-motion #homeParticles{display:none}
   }
 })();
 </script>
+<style id="leaderboardStyles">.leaderboard-list{display:grid;gap:7px;padding-inline-start:28px;margin:10px 0}.leaderboard-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}.leaderboard-row strong{color:var(--gold);white-space:nowrap}@media(max-width:560px){.leaderboard-row{grid-template-columns:32px minmax(0,1fr) auto;gap:6px;padding:8px}.leaderboard-row strong{font-size:.85rem}}</style>
 </body>
 </html>
