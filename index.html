@@ -1694,6 +1694,16 @@ pre,code{max-width:100%;overflow-x:auto}
  <div class="student-stat"><b id="stAccuracy">—</b><small>نسبة الإجابة الصحيحة</small></div>
  <div class="student-stat"><b id="stStreak">0</b><small>أفضل سلسلة صحيحة</small></div>
 </div>
+<div class="card" id="studentMistakeCard" style="margin:14px 0">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 style="margin:0">🎯 سجل أخطائي</h3><span class="tag" id="studentMistakeSummary">جارٍ تحميل السجل…</span></div>
+ <p class="student-muted">الأسئلة التي أخطأت فيها تُحفظ على هذا الجهاز. فلتر حسب الباب، أو ابدأ محاولة قصيرة من السجل.</p>
+ <div class="student-actions" style="align-items:end">
+  <label for="studentMistakeChapter">الباب</label>
+  <select id="studentMistakeChapter" class="in"><option value="all">كل الأبواب</option></select>
+  <button class="btn p" id="studentMistakeStart" type="button" disabled>ابدأ مراجعة الأخطاء</button>
+ </div>
+ <div id="studentMistakeList" class="student-mistake-list" style="margin-top:12px"></div>
+</div>
 <div class="student-two">
  <div class="card"><h3>✅ خطة مذاكرتي اليومية</h3><p>اختار المهام اللي أنجزتها؛ التقدم بيتحفظ تلقائيًا لليوم الحالي.</p><div id="studentTasks">
  <label class="student-task"><input type="checkbox" data-task="lesson"> مذاكرة جزء من الدرس</label>
@@ -2447,15 +2457,36 @@ resize();choose();qcalc();
  const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(_){return d}};
  const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}};
  const stats=()=>read('kareemStudentStats',{attempts:0,correct:0,streak:0,bestStreak:0});
+ function refreshMistakes(){
+  const select=$('studentMistakeChapter'),listEl=$('studentMistakeList'),button=$('studentMistakeStart');if(!select||!listEl||!button)return;
+  const raw=read('kareemMistakeLog',[]),all=(Array.isArray(raw)?raw:[]).filter(x=>x&&typeof x.question==='string'&&Array.isArray(x.options));
+  const prior=select.value||'all',chapters=new Map();all.forEach(x=>chapters.set(String(x.chapterId),String(x.chapterTitle||'باب')));
+  select.replaceChildren();const allOption=document.createElement('option');allOption.value='all';allOption.textContent='كل الأبواب';select.appendChild(allOption);
+  Array.from(chapters.entries()).forEach(([id,title])=>{const option=document.createElement('option');option.value=id;option.textContent=title;select.appendChild(option)});
+  select.value=prior==='all'||chapters.has(prior)?prior:'all';
+  const chosen=select.value,items=all.filter(x=>chosen==='all'||String(x.chapterId)===chosen);
+  $('studentMistakeSummary').textContent=items.length+' سؤالًا في السجل';button.disabled=items.length===0;listEl.replaceChildren();
+  if(!items.length){const empty=document.createElement('p');empty.className='msg';empty.textContent=all.length?'مفيش أخطاء مسجلة في الباب ده.':'لسه مفيش أخطاء مسجلة. حل مجموعة من بنك الأسئلة وهتظهر هنا الأسئلة اللي تحتاج مراجعة.';listEl.appendChild(empty);return}
+  items.slice(0,8).forEach(item=>{const article=document.createElement('article');article.className='msg';const title=document.createElement('b');title.textContent=item.question;article.appendChild(title);
+   const answer=document.createElement('p');answer.textContent='إجابتك الأخيرة: '+(item.lastAnswer||'—');article.appendChild(answer);
+   const correct=document.createElement('p');correct.textContent='الإجابة الصحيحة: '+String(item.options[item.answerIndex]||'');article.appendChild(correct);
+   if(item.explanation){const explanation=document.createElement('small');explanation.textContent=String(item.explanation);article.appendChild(explanation)}
+   const meta=document.createElement('small');meta.className='student-muted';meta.style.display='block';meta.style.marginTop='6px';meta.textContent=String(item.chapterTitle||'باب')+' · أخطأت فيها '+String(item.mistakes||1)+' مرة';article.appendChild(meta);listEl.appendChild(article)
+  });
+  if(items.length>8){const more=document.createElement('p');more.className='student-muted';more.textContent='يظهر هنا أحدث 8 أسئلة؛ زر المراجعة يشمل حتى 100 سؤال من الاختيار الحالي.';listEl.appendChild(more)}
+ }
+ 
  function refresh(){
   const s=stats(),attempts=s.attempts||0,correct=s.correct||0;
   $('stAttempts').textContent=attempts;$('stCorrect').textContent=correct;$('stAccuracy').textContent=attempts?Math.round(correct/attempts*100)+'%':'—';$('stStreak').textContent=s.bestStreak||0;
   const name=read('kareemStudentName','');$('studentName').value=name;$('studentGreeting').textContent=name?`أهلًا يا ${name}، كمّل تقدمك خطوة بخطوة.`:'ابدأ بخطوة صغيرة النهارده، والاستمرارية هي الأهم.';
   const day=read('kareemStudentTasks',{}),done=day.date===today()?day.items||{}:{};document.querySelectorAll('[data-task]').forEach(x=>x.checked=!!done[x.dataset.task]);
   const n=Object.values(done).filter(Boolean).length,p=Math.round(n/5*100);$('studentToday').textContent=p+'%';$('studentTodayBar').style.width=p+'%';$('studentTaskCount').textContent=`${n} من 5 مهام مكتملة`;$('studentTodayText').textContent=n===5?'ممتاز! أنجزت خطة اليوم.':'كمّل المهام المتبقية حسب وقتك.';
-  $('studentNotes').value=read('kareemStudentNotes','');
+  $('studentNotes').value=read('kareemStudentNotes','');refreshMistakes();
  }
  window.refreshStudentDashboard=refresh;
+ $('studentMistakeChapter').addEventListener('change',refreshMistakes);
+ $('studentMistakeStart').addEventListener('click',()=>{if(typeof window.startMistakeReview==='function')window.startMistakeReview($('studentMistakeChapter').value)});
  $('studentName').addEventListener('input',e=>{try{localStorage.setItem('kareemStudentName',JSON.stringify(e.target.value.trim()))}catch(_){};refreshGreeting()});
  function refreshGreeting(){const n=read('kareemStudentName','');$('studentGreeting').textContent=n?`أهلًا يا ${n}، كمّل تقدمك خطوة بخطوة.`:'ابدأ بخطوة صغيرة النهارده، والاستمرارية هي الأهم.'}
  $('studentTasks').addEventListener('change',e=>{if(!e.target.matches('[data-task]'))return;const old=read('kareemStudentTasks',{}),items=old.date===today()?old.items||{}:{};items[e.target.dataset.task]=e.target.checked;write('kareemStudentTasks',{date:today(),items});refresh()});
@@ -2791,6 +2822,18 @@ async function loadAdminQuestions(){
 const BK='kareemBank',SK='kareemStudentStats';
 const rd=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(_){return d}};
 const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
+function mistakeKey(chapterId,q){return q.sourceKey||(q.serverId?'server:'+q.serverId:'chapter:'+chapterId+':'+q.q)}
+function saveMistake(chapter,q,selectedIndex){
+ if(!Number.isInteger(q.a)||!Array.isArray(q.o))return;
+ const chapterId=q.sourceChapterId==null?chapter.id:q.sourceChapterId;
+ const chapterTitle=q.sourceChapterTitle||chapter.t;
+ const key=mistakeKey(chapterId,q);
+ let list=rd('kareemMistakeLog',[]);if(!Array.isArray(list))list=[];
+ const prior=list.find(x=>x&&x.key===key);
+ list=list.filter(x=>!x||x.key!==key);
+ list.unshift({key,chapterId,chapterTitle,type:q.t||'M',question:q.q,options:q.o.slice(),answerIndex:q.a,explanation:q.e||'',lastAnswer:q.o[selectedIndex]||'',mistakes:(prior&&prior.mistakes||0)+1,updatedAt:Date.now()});
+ wr('kareemMistakeLog',list.slice(0,200));
+}
 let S=null,quizTimer=null;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function home(){
@@ -2798,19 +2841,20 @@ function home(){
  $('bqCards').innerHTML=CH.map(c=>{const r=b[c.id];return `<button class="card bqc" data-c="${c.id}"><span class="bqi">${c.ic}</span><b>${c.t}</b><small>${c.q.length} سؤالًا${r?` · أفضل نتيجة ${r.best}%`:''}</small></button>`}).join('');
  $('bqCards').querySelectorAll('button').forEach(x=>x.onclick=()=>start(+x.dataset.c));
 }
-async function start(id){
+async function start(id,customChapter=null){
  if(quizTimer){clearInterval(quizTimer);quizTimer=null}
- const c=CH.find(x=>x.id===id),requested=$('bqCount').value,count=requested==='all'?c.q.length:Math.min(+requested,c.q.length);
+ const c=customChapter||CH.find(x=>x.id===id);if(!c)return;
+ const requested=$('bqCount').value,count=requested==='all'?c.q.length:Math.min(+requested,c.q.length);
  const selected=shuffle(c.q.map((q,index)=>({q,index}))).slice(0,count);
  let attemptId=null;
- if(id===99){
+ if(id===99&&!customChapter){
   try{
    const response=await fetch('/api/questions/start',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({question_ids:selected.map(({q})=>q[5])})});
    const data=await response.json();if(!response.ok)throw new Error(data.error||'تعذر بدء الاختبار.');
    attemptId=data.attempt_id;
   }catch(error){alert(error.message);return}
  }
- S={c,i:0,pick:[],attemptId,qs:selected.map(({q})=>{const [t,stem,o,a,e,serverId]=q,idx=shuffle(o.map((_,i)=>i));return {t,q:stem,o:idx.map(i=>o[i]),a:serverId?null:idx.indexOf(a),e,serverId,serverOrder:idx}}),timed:$('bqTimed').checked,seconds:count*60};
+ S={c,i:0,pick:[],attemptId,qs:selected.map(({q})=>{const [t,stem,o,a,e,serverId,sourceChapterId,sourceChapterTitle,sourceKey]=q,idx=shuffle(o.map((_,i)=>i));return {t,q:stem,o:idx.map(i=>o[i]),a:serverId?null:idx.indexOf(a),e,serverId,serverOrder:idx,sourceChapterId:sourceChapterId==null?c.id:sourceChapterId,sourceChapterTitle:sourceChapterTitle||c.t,sourceKey:sourceKey||null}}),timed:$('bqTimed').checked,seconds:count*60};
  $('bqSel').hidden=true;$('bqRun').hidden=false;$('bqRes').hidden=true;$('bqQ').hidden=false;draw();
  if(S.timed){$('bqTimer').hidden=false;const tick=()=>{if(!S)return;const m=Math.floor(S.seconds/60),sec=S.seconds%60;$('bqTimer').textContent='⏱ '+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');if(S.seconds<=0){clearInterval(quizTimer);quizTimer=null;finish(true);return}S.seconds--};tick();quizTimer=setInterval(tick,1000)}else $('bqTimer').hidden=true;
 }
@@ -2836,7 +2880,7 @@ async function answer(i){
    current.a=current.serverOrder.indexOf(Number(data.correct_answer));current.e=data.explanation||'';
   }catch(error){buttons.forEach(b=>b.disabled=false);alert(error.message);return}
  }
- S.pick[S.i]=i;const ok=i===current.a;
+ S.pick[S.i]=i;const ok=i===current.a;if(!ok)saveMistake(S.c,current,i);
  const st=rd(SK,{attempts:0,correct:0,streak:0,bestStreak:0});
  st.attempts=(st.attempts||0)+1;if(ok){st.correct=(st.correct||0)+1;st.streak=(st.streak||0)+1}else st.streak=0;
  st.bestStreak=Math.max(st.bestStreak||0,st.streak);st.lastStudy=new Date().toLocaleDateString('sv');wr(SK,st);
@@ -2852,10 +2896,17 @@ function finish(timeUp=false){
  const missed=S.qs.map((q,i)=>({q,p:S.pick[i],i})).filter(x=>x.p!==x.q.a);
  const review=missed.length?`<details style="margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:14px"><summary style="cursor:pointer;font-weight:700">مراجعة ${missed.length} سؤالًا محتاجين مراجعة</summary>${missed.map((x,j)=>`<div class="msg"><b>${j+1}. ${R(x.q.q)}</b><br>الإجابة الصحيحة: ${R(x.q.o[x.q.a])}<br><small>${R(x.q.e)}</small></div>`).join('')}</details>`:'<div class="msg">ممتاز! مفيش أخطاء في المحاولة دي.</div>';
  $('bqRes').innerHTML=`<h3>نتيجة ${S.c.t}</h3><div class="bqpc" style="--p:${pc}"><b>${pc}%</b></div><div class="bqsum"><div class="ok"><b>${ok}</b><small>صحيحة</small></div><div class="no"><b>${n-ok}</b><small>خاطئة</small></div><div><b>${n}</b><small>الإجمالي</small></div></div><p class="bqmsg">${msg}</p>${review}<div class="btns"><button class="btn p" id="bqRetry">🔁 إعادة محاولة الاختبار</button><button class="btn" id="bqOther">📚 اختيار فصل آخر</button></div>`;
- $('bqRetry').onclick=()=>start(S.c.id);$('bqOther').onclick=home;
+ $('bqRetry').onclick=()=>start(S.c.id,S.c.id==='mistakeReview'?S.c:null);$('bqOther').onclick=home;
 }
 $('bqPrev').onclick=()=>{if(S.i>0){S.i--;draw()}};
 $('bqNext').onclick=()=>{if(S.i<S.qs.length-1){S.i++;draw()}else finish()};
+window.startMistakeReview=function(chapterId){
+ const all=rd('kareemMistakeLog',[]),filter=chapterId==null?'all':String(chapterId);
+ const items=(Array.isArray(all)?all:[]).filter(x=>x&&typeof x.question==='string'&&Array.isArray(x.options)&&(filter==='all'||String(x.chapterId)===filter));
+ if(!items.length){const note=document.getElementById('studentMistakeSummary');if(note)note.textContent='لا توجد أسئلة مسجلة لهذا الاختيار حتى الآن.';return}
+ const review={id:'mistakeReview',ic:'↻',t:'مراجعة أخطائي',q:items.slice(0,100).map(x=>[x.type||'M',x.question,x.options,x.answerIndex,x.explanation,null,x.chapterId,x.chapterTitle,x.key])};
+ location.hash='bank';start('mistakeReview',review);
+};
 $('bqBack').onclick=home;loadAdminQuestions().finally(home);
 })();
 </script>
@@ -2873,7 +2924,7 @@ g('lout').innerHTML=a===b?'المادتان متكافئتان تمامًا.':'�
 /* Reliability, backup, and install helpers */
 (()=>{
  const $=id=>document.getElementById(id);
- const KEYS=['kareemBank','kareemStudentStats','kareemStudentName','kareemStudentTasks','kareemStudentNotes','kareemFocusCompleted','kareemTheme'];
+ const KEYS=['kareemBank','kareemMistakeLog','kareemStudentStats','kareemStudentName','kareemStudentTasks','kareemStudentNotes','kareemFocusCompleted','kareemTheme'];
  const status=$('backupStatus');
  $('backupExport')?.addEventListener('click',()=>{
   const data={format:'kareem-chemistry-backup',version:1,createdAt:new Date().toISOString(),data:{}};
