@@ -99,6 +99,33 @@ export async function onRequest({request,env}){
    await sb(c.url+"/rest/v1/site_suggestions",c.service,{method:"POST",headers:{"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify({category,title,message})});
    return json({ok:true},201);
   }
+  if(path==="leaderboard"&&request.method==="GET"){
+   const blocked=await limited(request,c,"weekly-leaderboard-public",300,600);if(blocked)return blocked;
+   const rows=await sb(c.url+"/rest/v1/weekly_leaderboard?select=alias,points,correct_answers&order=points.desc,correct_answers.desc,alias.asc&limit=50",c.service);
+   return json({leaders:rows});
+  }
+  if(path==="leaderboard/me"&&request.method==="GET"){
+   const session=await currentUser(request,c);if(!session)return json({error:"سجّل الدخول لإدارة مشاركتك في لوحة الشرف."},401);
+   const rows=await sb(c.url+"/rest/v1/leaderboard_participants?select=alias,opted_in&user_id=eq."+encodeURIComponent(session.user.id)+"&limit=1",c.service);
+   const extra=session.rotated?{"Set-Cookie":cookies(session.rotated.access_token,session.rotated.refresh_token,3600,session.remember)}:{};
+   return json({participant:rows[0]||null},200,extra);
+  }
+  if(path==="leaderboard/join"&&request.method==="POST"){
+   const session=await currentUser(request,c);if(!session)return json({error:"سجّل الدخول للمشاركة في لوحة الشرف."},401);
+   const blocked=await limited(request,c,"weekly-leaderboard-join:"+session.user.id,6,3600);if(blocked)return blocked;
+   const b=await body(request),alias=String(b.alias||"").normalize("NFC").trim().replace(/\s+/g," "),length=Array.from(alias).length;
+   if(length<2||length>24||!/^[A-Za-z0-9_\u0600-\u06FF -]+$/.test(alias))return json({error:"اكتب اسمًا مستعارًا من 2 إلى 24 حرفًا عربيًا أو إنجليزيًا أو رقمًا أو مسافة أو _ أو -."},400);
+   const rows=await sb(c.url+"/rest/v1/leaderboard_participants?on_conflict=user_id",c.service,{method:"POST",headers:{"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=representation"},body:JSON.stringify({user_id:session.user.id,alias,opted_in:true,updated_at:new Date().toISOString()})});
+   const extra=session.rotated?{"Set-Cookie":cookies(session.rotated.access_token,session.rotated.refresh_token,3600,session.remember)}:{};
+   return json({participant:{alias:rows[0]?.alias||alias,opted_in:true}},200,extra);
+  }
+  if(path==="leaderboard/leave"&&request.method==="POST"){
+   const session=await currentUser(request,c);if(!session)return json({error:"سجّل الدخول لإدارة مشاركتك في لوحة الشرف."},401);
+   const blocked=await limited(request,c,"weekly-leaderboard-leave:"+session.user.id,6,3600);if(blocked)return blocked;
+   await sb(c.url+"/rest/v1/leaderboard_participants?user_id=eq."+encodeURIComponent(session.user.id),c.service,{method:"DELETE",headers:{"Prefer":"return=minimal"}});
+   const extra=session.rotated?{"Set-Cookie":cookies(session.rotated.access_token,session.rotated.refresh_token,3600,session.remember)}:{};
+   return json({ok:true},200,extra);
+  }
   if(path.startsWith("admin/")){
    const session=await currentUser(request,c);
    if(!session)return json({error:"سجّل الدخول بحساب الأدمن أولًا."},401);
@@ -242,6 +269,7 @@ export async function onRequest({request,env}){
  }catch(e){
   const m=String(e.message||"");
   if(path==="auth/register"&&/already registered|already been registered|already exists|duplicate key|unique constraint/i.test(m))return json({error:"اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر."},409);
+  if(path==="leaderboard/join"&&/duplicate key|unique constraint|23505/i.test(m))return json({error:"الاسم المستعار مستخدم. اختار اسمًا مختلفًا."},409);
   if(/duplicate key|unique constraint/i.test(m))return json({error:"تم تسجيل هذه الإجابة بالفعل."},409);
   if(/Invalid login credentials/i.test(m))return json({error:"اسم المستخدم أو كلمة المرور غير صحيحة."},401);
   if(path==="ai/chat"){console.error("[ai/chat] internal request error",{message:m.slice(0,500)});return json({error:"تعذر إكمال الطلب بسبب خطأ داخلي. حاول لاحقًا."},500)}
