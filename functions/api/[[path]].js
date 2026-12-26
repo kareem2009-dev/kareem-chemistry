@@ -113,7 +113,8 @@ export async function onRequest({request,env}){
   if(path==="leaderboard/join"&&request.method==="POST"){
    const session=await currentUser(request,c);if(!session)return json({error:"سجّل الدخول للمشاركة في لوحة الشرف."},401);
    const blocked=await limited(request,c,"weekly-leaderboard-join:"+session.user.id,6,3600);if(blocked)return blocked;
-   const b=await body(request),alias=String(b.alias||"").normalize("NFC").trim().replace(/\s+/g," "),length=Array.from(alias).length;
+   const b=await body(request);if(b.consent!==true)return json({error:"وافق على إظهار الاسم المستعار والنقاط قبل الاشتراك."},400);
+   const alias=String(b.alias||"").normalize("NFC").trim().replace(/\s+/g," "),length=Array.from(alias).length;
    if(length<2||length>24||!/^[A-Za-z0-9_\u0600-\u06FF -]+$/.test(alias))return json({error:"اكتب اسمًا مستعارًا من 2 إلى 24 حرفًا عربيًا أو إنجليزيًا أو رقمًا أو مسافة أو _ أو -."},400);
    const rows=await sb(c.url+"/rest/v1/leaderboard_participants?on_conflict=user_id",c.service,{method:"POST",headers:{"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=representation"},body:JSON.stringify({user_id:session.user.id,alias,opted_in:true,updated_at:new Date().toISOString()})});
    const extra=session.rotated?{"Set-Cookie":cookies(session.rotated.access_token,session.rotated.refresh_token,3600,session.remember)}:{};
