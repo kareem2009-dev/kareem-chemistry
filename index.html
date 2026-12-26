@@ -4376,5 +4376,118 @@ body.reduce-site-motion #homeParticles{display:none}
  });
 })();
 </script>
+<style id="cl27SectionPracticeStyles">
+.cl27-practice{grid-column:1/-1;margin-top:2px;padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink)}
+.cl27-practice h3{margin:0 0 8px}.cl27-practice p{line-height:1.9}.cl27-practice .cl27-intro{color:var(--mute);margin:0 0 12px}
+.cl27-practice .cl27-practice-row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.cl27-practice .cl27-answer{max-width:220px}
+.cl27-practice .cl27-status{margin-top:12px;min-height:2.8em}
+.cl27-practice .cl27-options{display:grid;gap:8px;margin:12px 0}
+.cl27-practice .cl27-option{text-align:start;white-space:normal;line-height:1.7}
+.cl27-practice .cl27-meter{font-size:.9rem;color:var(--mute);margin:4px 0}
+.cl27-practice .cl27-claim{font-weight:700;padding:10px 12px;border-radius:12px;background:var(--bg2)}
+@media(max-width:760px){.cl27-practice{padding:14px}.cl27-practice .cl27-answer{max-width:none;width:100%}}
+</style>
+<script id="cl27SectionPractices">
+(function(){
+  'use strict';
+  if(document.getElementById('cl27SectionPracticesReady'))return;
+  const ready=document.createElement('span');ready.id='cl27SectionPracticesReady';ready.hidden=true;document.body.appendChild(ready);
+  function panel(title,intro){
+    const el=document.createElement('section');el.className='cl27-practice';
+    const h=document.createElement('h3');h.textContent=title;el.appendChild(h);
+    const p=document.createElement('p');p.className='cl27-intro';p.textContent=intro;el.appendChild(p);
+    return el;
+  }
+  const titrationHost=Array.from(document.querySelectorAll('.lab')).find(el=>Array.from(el.querySelectorAll('h3')).some(h=>h.textContent.includes('المعايرة')));
+  if(titrationHost){
+    const box=panel('تدريب تطبيقي: احسب تركيز القاعدة','في الدورق 25.0 mL من NaOH مجهول التركيز. عايرناه بـ HCl تركيزه 0.100 mol/L، ووصلنا لنقطة التكافؤ عند إضافة 20.0 mL.');
+    const eq=document.createElement('p');eq.className='f';eq.dir='ltr';eq.textContent='HCl + NaOH → NaCl + H₂O';box.appendChild(eq);
+    const row=document.createElement('div');row.className='cl27-practice-row';
+    const label=document.createElement('label');label.htmlFor='cl27TitrationAnswer';label.textContent='تركيز NaOH بوحدة mol/L';
+    const input=document.createElement('input');input.id='cl27TitrationAnswer';input.className='in cl27-answer';input.type='number';input.min='0';input.step='any';input.inputMode='decimal';input.setAttribute('aria-describedby','cl27TitrationHint');
+    const check=document.createElement('button');check.type='button';check.className='btn p';check.textContent='تحقق من الإجابة';
+    const reset=document.createElement('button');reset.type='button';reset.className='btn';reset.textContent='مسح';
+    row.append(label,input,check,reset);box.appendChild(row);
+    const hint=document.createElement('p');hint.id='cl27TitrationHint';hint.className='cl27-status msg';hint.setAttribute('aria-live','polite');hint.textContent='استخدم النسبة المولية من المعادلة الموزونة، وحوّل mL إلى L عند حساب عدد المولات.';box.appendChild(hint);
+    check.addEventListener('click',function(){
+      const value=Number(input.value);
+      if(!input.value||!Number.isFinite(value)||value<=0){hint.textContent='اكتب قيمة موجبة بوحدة mol/L ثم تحقق.';input.focus();return}
+      if(Math.abs(value-0.08)<=0.004){
+        hint.textContent='صحيح: n(HCl)=0.100×0.0200=0.00200 mol. النسبة 1:1، إذن [NaOH]=0.00200÷0.0250=0.0800 mol/L.';
+      }else{
+        hint.textContent='راجع وحدات الحجم والنسبة: n(HCl)=0.100×0.0200=0.00200 mol، ثم اقسم على 0.0250 L لأن التفاعل بنسبة 1:1. الناتج 0.0800 mol/L.';
+      }
+    });
+    reset.addEventListener('click',function(){input.value='';hint.textContent='استخدم النسبة المولية من المعادلة الموزونة، وحوّل mL إلى L عند حساب عدد المولات.';input.focus()});
+    titrationHost.appendChild(box);
+  }
+
+  const cellHost=Array.from(document.querySelectorAll('.lab')).find(el=>Array.from(el.querySelectorAll('h3')).some(h=>h.textContent.trim()==='الخلية الجلفانية'));
+  if(cellHost){
+    const box=panel('تدريب تفاعلي: تتبّع الشحنات في خلية دانيال','اختر الإجابة، ثم اقرأ التفسير. النموذج لخلية Zn | Zn²⁺ || Cu²⁺ | Cu.');
+    const questions=[
+      {q:'ما اتجاه الإلكترونات في السلك الخارجي؟',o:['من قطب الزنك (Zn) إلى قطب النحاس (Cu).','من قطب النحاس (Cu) إلى قطب الزنك (Zn).','تعبر الإلكترونات القنطرة الملحية بين المحلولين.'],a:0,e:'الزنك يتأكسد عند الأنود مطلقًا إلكترونات، وتصل الإلكترونات عبر السلك إلى قطب النحاس حيث تختزل أيونات Cu²⁺.'},
+      {q:'إذا كانت القنطرة الملحية تحتوي KNO₃، فأي اتجاه يحافظ على التعادل؟',o:['NO₃⁻ نحو حجرة الزنك، وK⁺ نحو حجرة النحاس.','K⁺ نحو حجرة الزنك، وNO₃⁻ نحو حجرة النحاس.','الإلكترونات تنتقل داخل القنطرة الملحية.'],a:0,e:'يتكون Zn²⁺ في حجرة الأنود، فتتحرك الأنيونات NO₃⁻ إليها. وتُستهلك Cu²⁺ في حجرة الكاثود، فتتحرك الكاتيونات K⁺ إليها.'},
+      {q:'ما نصف التفاعل الذي يحدث عند كاثود النحاس؟',o:['Cu²⁺ + 2e⁻ → Cu','Zn → Zn²⁺ + 2e⁻','Zn²⁺ + 2e⁻ → Zn'],a:0,e:'الكاثود موضع الاختزال: تكتسب أيونات Cu²⁺ إلكترونين وتترسب ذرات النحاس.'}
+    ];
+    let index=0,score=0,answered=false;
+    const meter=document.createElement('p');meter.className='cl27-meter';box.appendChild(meter);
+    const question=document.createElement('p');question.className='cl27-claim';box.appendChild(question);
+    const options=document.createElement('div');options.className='cl27-options';box.appendChild(options);
+    const status=document.createElement('div');status.className='cl27-status msg';status.setAttribute('aria-live','polite');status.textContent='';box.appendChild(status);
+    const controls=document.createElement('div');controls.className='btns';
+    const next=document.createElement('button');next.type='button';next.className='btn p';next.textContent='السؤال التالي';next.disabled=true;
+    const restart=document.createElement('button');restart.type='button';restart.className='btn';restart.textContent='إعادة التدريب';restart.hidden=true;
+    controls.append(next,restart);box.appendChild(controls);
+    function render(){
+      answered=false;const item=questions[index];meter.textContent='السؤال '+(index+1)+' من '+questions.length+' · الصحيحة '+score;
+      question.textContent=item.q;options.replaceChildren();status.textContent='';next.disabled=true;next.hidden=false;restart.hidden=true;
+      item.o.forEach(function(text,i){const b=document.createElement('button');b.type='button';b.className='btn cl27-option';b.textContent=text;b.addEventListener('click',function(){
+        if(answered)return;answered=true;Array.from(options.children).forEach(x=>x.disabled=true);
+        if(i===item.a){score++;b.setAttribute('aria-pressed','true');status.textContent='صحيح. '+item.e}
+        else{b.setAttribute('aria-pressed','false');status.textContent='الإجابة الصحيحة: '+item.o[item.a]+' '+item.e;options.children[item.a].setAttribute('aria-pressed','true')}
+        meter.textContent='السؤال '+(index+1)+' من '+questions.length+' · الصحيحة '+score;next.disabled=false;
+      });options.appendChild(b)});
+    }
+    next.addEventListener('click',function(){if(index<questions.length-1){index++;render()}else{question.textContent='انتهى التدريب. نتيجتك '+score+' من '+questions.length+'.';meter.textContent='أحسنت، راجع التفسيرات ثم جرّب مرة أخرى.';options.replaceChildren();status.textContent='قاعدة ثابتة: الأكسدة عند الأنود، والاختزال عند الكاثود.';next.hidden=true;restart.hidden=false}});
+    restart.addEventListener('click',function(){index=0;score=0;render()});
+    render();cellHost.appendChild(box);
+  }
+
+  const bank=document.getElementById('v-bank');
+  if(bank){
+    const box=panel('تدريب بنك الأسئلة: اكتشف الخطأ','اقرأ العبارة غير الصحيحة، ثم اختر التصحيح العلمي. تظهر لك ملاحظة قصيرة بعد كل إجابة.');
+    const items=[
+      {claim:'العبارة: في خلية دانيال تحدث الأكسدة عند الكاثود والاختزال عند الأنود.',options:['التصحيح: الأكسدة عند الأنود (Zn)، والاختزال عند الكاثود (Cu).','العبارة صحيحة؛ الأنود والكاثود يتبادلان الدور في كل خلية.','يحدث الاختزال عند القطبين.'],answer:0,explain:'الزنك يفقد إلكترونات عند الأنود، وأيونات النحاس تكتسبها عند الكاثود.'},
+      {claim:'العبارة: إضافة عامل حفاز إلى نظام متزن ترفع قيمة Kc عند ثبات درجة الحرارة.',options:['التصحيح: الحفاز لا يغير Kc أو موضع الاتزان؛ يزيد سرعة الوصول إلى الاتزان.','التصحيح: الحفاز يرفع Kc دائمًا لأنه يزيد سرعة التفاعل الأمامي فقط.','التصحيح: الحفاز يخفض Kc لأنه يسرع التفاعل العكسي فقط.'],answer:0,explain:'الحفاز يسرع التفاعلين الأمامي والعكسي، ولا يغير ثابت الاتزان عند درجة حرارة ثابتة.'},
+      {claim:'العبارة: في معايرة HCl بـ NaOH تكون n(HCl)=2n(NaOH).',options:['التصحيح: HCl + NaOH → NaCl + H₂O، لذا نسبة المولات 1:1 عند التكافؤ.','التصحيح: النسبة 2:1 لأن الماء يحتوي ذرتي هيدروجين.','التصحيح: لا يمكن معرفة النسبة من معادلة موزونة.'],answer:0,explain:'المعادلة موزونة بمعامل 1 لكل من HCl وNaOH؛ عند التكافؤ n(HCl)=n(NaOH).'},
+      {claim:'العبارة: تنتقل الإلكترونات من الزنك إلى النحاس عبر القنطرة الملحية.',options:['التصحيح: الإلكترونات تمر في السلك الخارجي؛ وأيونات القنطرة الملحية تحافظ على التعادل.','التصحيح: القنطرة تنقل الإلكترونات، والسلك ينقل الأيونات.','التصحيح: لا تنتقل شحنات في القنطرة أو السلك.'],answer:0,explain:'في خلية دانيال يسري الإلكترون عبر الدائرة الخارجية من الأنود Zn إلى الكاثود Cu.'}
+    ];
+    let index=0,score=0,answered=false;
+    const meter=document.createElement('p');meter.className='cl27-meter';box.appendChild(meter);
+    const claim=document.createElement('p');claim.className='cl27-claim';box.appendChild(claim);
+    const options=document.createElement('div');options.className='cl27-options';box.appendChild(options);
+    const status=document.createElement('div');status.className='cl27-status msg';status.setAttribute('aria-live','polite');box.appendChild(status);
+    const controls=document.createElement('div');controls.className='btns';
+    const next=document.createElement('button');next.type='button';next.className='btn p';next.textContent='التالي';next.disabled=true;
+    const restart=document.createElement('button');restart.type='button';restart.className='btn';restart.textContent='إعادة التدريب';restart.hidden=true;
+    controls.append(next,restart);box.appendChild(controls);
+    function render(){
+      answered=false;const item=items[index];meter.textContent='العبارة '+(index+1)+' من '+items.length+' · الصحيحة '+score;claim.textContent=item.claim;
+      options.replaceChildren();status.textContent='';next.disabled=true;next.hidden=false;restart.hidden=true;
+      item.options.forEach(function(text,i){const b=document.createElement('button');b.type='button';b.className='btn cl27-option';b.textContent=text;b.addEventListener('click',function(){
+        if(answered)return;answered=true;Array.from(options.children).forEach(x=>x.disabled=true);
+        if(i===item.answer){score++;b.setAttribute('aria-pressed','true');status.textContent='صحيح. '+item.explain}
+        else{b.setAttribute('aria-pressed','false');options.children[item.answer].setAttribute('aria-pressed','true');status.textContent='التصحيح: '+item.options[item.answer]+' '+item.explain}
+        meter.textContent='العبارة '+(index+1)+' من '+items.length+' · الصحيحة '+score;next.disabled=false;
+      });options.appendChild(b)});
+    }
+    next.addEventListener('click',function(){if(index<items.length-1){index++;render()}else{claim.textContent='انتهيت من التدريب: '+score+' من '+items.length+' إجابات صحيحة.';meter.textContent='راجع النقاط التي تحتاج تدريبًا إضافيًا.';options.replaceChildren();status.textContent='جرّب مرة أخرى لتثبيت الفكرة.';next.hidden=true;restart.hidden=false}});
+    restart.addEventListener('click',function(){index=0;score=0;render()});
+    render();const anchor=bank.querySelector('#bqSel');if(anchor)bank.insertBefore(box,anchor);else bank.appendChild(box);
+  }
+})();
+</script>
 </body>
 </html>
