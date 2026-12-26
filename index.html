@@ -3755,6 +3755,178 @@ body.reduce-site-motion #homeParticles{display:none}
   });
 })();
 </script>
+<script id="cl27EquilibriumSimulatorScript">
+(function () {
+  const lab = document.getElementById('rxLab');
+  if (!lab || document.getElementById('cl27EquilibriumSimulator')) return;
+
+  const style = document.createElement('style');
+  style.textContent = `
+    #cl27EquilibriumSimulator{margin-top:14px}
+    .cl27-equilibrium-controls{display:grid;grid-template-columns:1fr 1fr 1.35fr auto;gap:10px;align-items:end}
+    .cl27-equilibrium-summary{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:14px;padding:14px;border:1px solid var(--line,#d6dde0);border-radius:12px;background:var(--bg2,#f3f6f7);text-align:center}
+    .cl27-equilibrium-side{padding:10px;border-radius:9px;background:var(--card,#fff)}
+    .cl27-equilibrium-side strong{display:block;margin-top:5px}
+    .cl27-equilibrium-arrow{color:var(--tq,#258398);font-size:1.65rem;font-weight:900;transition:transform .2s ease}
+    .cl27-equilibrium-arrow[data-direction="left"]{transform:translateX(-7px)}
+    .cl27-equilibrium-arrow[data-direction="right"]{transform:translateX(7px)}
+    .cl27-equilibrium-arrow[data-direction="none"]{opacity:.55}
+    .cl27-equilibrium-result{margin-top:12px;padding:12px;border-radius:10px;background:var(--bg2,#f3f6f7)}
+    .cl27-equilibrium-result h3{margin:0 0 6px}
+    .cl27-equilibrium-result p{margin:5px 0}
+    .cl27-equilibrium-small{color:var(--mute,#64727a);font-size:.86rem}
+    @media(max-width:720px){.cl27-equilibrium-controls{grid-template-columns:1fr}.cl27-equilibrium-summary{grid-template-columns:1fr}.cl27-equilibrium-arrow{transform:rotate(90deg)}.cl27-equilibrium-arrow[data-direction="left"]{transform:rotate(90deg) translateX(-7px)}.cl27-equilibrium-arrow[data-direction="right"]{transform:rotate(90deg) translateX(7px)}}
+  `;
+  document.head.appendChild(style);
+
+  const module = document.createElement('section');
+  module.id = 'cl27EquilibriumSimulator';
+  module.className = 'cl27-module';
+  module.setAttribute('aria-labelledby', 'cl27EquilibriumTitle');
+  module.innerHTML = `
+    <h2 id="cl27EquilibriumTitle">محاكي مبدأ لوشاتيليه</h2>
+    <p class="cl27-module-intro">غيّر عاملًا واحدًا وشوف الاتجاه المتوقع لتعويض التغيير. النتيجة نوعية؛ المحاكي لا يحسب قيمة ثابت الاتزان أو تراكيز الاتزان.</p>
+    <div class="cl27-equilibrium-controls">
+      <label for="cl27EquilibriumSystem">نظام الاتزان<select id="cl27EquilibriumSystem"></select></label>
+      <label for="cl27EquilibriumFactor">العامل<select id="cl27EquilibriumFactor"></select></label>
+      <label for="cl27EquilibriumChange">التغيير<select id="cl27EquilibriumChange"></select></label>
+      <button id="cl27EquilibriumApply" type="button">طبّق التغيير</button>
+    </div>
+    <div class="cl27-equilibrium-summary" aria-label="اتجاهات التفاعل">
+      <div class="cl27-equilibrium-side"><span>المتفاعلات</span><strong id="cl27EquilibriumReactants"></strong></div>
+      <div id="cl27EquilibriumArrow" class="cl27-equilibrium-arrow" data-direction="none" aria-hidden="true">↔</div>
+      <div class="cl27-equilibrium-side"><span>النواتج</span><strong id="cl27EquilibriumProducts"></strong></div>
+    </div>
+    <div id="cl27EquilibriumResult" class="cl27-equilibrium-result" aria-live="polite"></div>`;
+  lab.appendChild(module);
+
+  const systems = {
+    n2o4: {
+      label: 'N₂O₄(g) ⇌ 2NO₂(g)',
+      reactants: 'N₂O₄(g)',
+      products: '2NO₂(g)',
+      reactantMoles: 1,
+      productMoles: 2,
+      forwardExothermic: false,
+      heatNote: 'الاتجاه الأمامي ماص للحرارة؛ NO₂ بني محمر وN₂O₄ عديم اللون.'
+    },
+    haber: {
+      label: 'N₂(g) + 3H₂(g) ⇌ 2NH₃(g)',
+      reactants: 'N₂(g) + 3H₂(g)',
+      products: '2NH₃(g)',
+      reactantMoles: 4,
+      productMoles: 2,
+      forwardExothermic: true,
+      heatNote: 'التفاعل الأمامي طارد للحرارة (ΔH = −92 kJ للتفاعل كما كُتب).'
+    }
+  };
+  const factorOptions = [
+    { value: 'concentration', label: 'التركيز' },
+    { value: 'temperature', label: 'درجة الحرارة' },
+    { value: 'pressure', label: 'الضغط والحجم' },
+    { value: 'catalyst', label: 'الحفاز' }
+  ];
+  const changes = {
+    concentration: [
+      { value: 'addReactants', label: 'زيادة تركيز المتفاعلات' },
+      { value: 'addProducts', label: 'زيادة تركيز النواتج' },
+      { value: 'removeReactants', label: 'تقليل تركيز المتفاعلات' },
+      { value: 'removeProducts', label: 'تقليل تركيز النواتج' }
+    ],
+    temperature: [
+      { value: 'heatUp', label: 'رفع درجة الحرارة' },
+      { value: 'coolDown', label: 'خفض درجة الحرارة' }
+    ],
+    pressure: [
+      { value: 'pressureUp', label: 'رفع الضغط بتقليل الحجم' },
+      { value: 'pressureDown', label: 'خفض الضغط بزيادة الحجم' }
+    ],
+    catalyst: [
+      { value: 'addCatalyst', label: 'إضافة حفاز' }
+    ]
+  };
+
+  const systemSelect = module.querySelector('#cl27EquilibriumSystem');
+  const factorSelect = module.querySelector('#cl27EquilibriumFactor');
+  const changeSelect = module.querySelector('#cl27EquilibriumChange');
+  const reactants = module.querySelector('#cl27EquilibriumReactants');
+  const products = module.querySelector('#cl27EquilibriumProducts');
+  const arrow = module.querySelector('#cl27EquilibriumArrow');
+  const result = module.querySelector('#cl27EquilibriumResult');
+  const applyButton = module.querySelector('#cl27EquilibriumApply');
+
+  function fillSelect(select, options) {
+    select.replaceChildren();
+    options.forEach(item => {
+      const option = document.createElement('option');
+      option.value = item.value;
+      option.textContent = item.label;
+      select.appendChild(option);
+    });
+  }
+  fillSelect(systemSelect, Object.entries(systems).map(([value, system]) => ({ value, label: system.label })));
+  fillSelect(factorSelect, factorOptions);
+
+  function resetView() {
+    const system = systems[systemSelect.value];
+    reactants.textContent = system.reactants;
+    products.textContent = system.products;
+    arrow.dataset.direction = 'none';
+    arrow.textContent = '↔';
+    result.replaceChildren();
+    const note = document.createElement('p');
+    note.className = 'cl27-equilibrium-small';
+    note.textContent = system.heatNote;
+    result.appendChild(note);
+  }
+  function updateChanges() {
+    fillSelect(changeSelect, changes[factorSelect.value]);
+    resetView();
+  }
+  function directionFor(system, change) {
+    if (change === 'addReactants' || change === 'removeProducts') return 'right';
+    if (change === 'addProducts' || change === 'removeReactants') return 'left';
+    if (change === 'heatUp') return system.forwardExothermic ? 'left' : 'right';
+    if (change === 'coolDown') return system.forwardExothermic ? 'right' : 'left';
+    if (change === 'pressureUp') return system.productMoles < system.reactantMoles ? 'right' : 'left';
+    if (change === 'pressureDown') return system.productMoles > system.reactantMoles ? 'right' : 'left';
+    return 'none';
+  }
+  function reasonFor(system, change, direction) {
+    if (change === 'addReactants') return 'إضافة المتفاعلات تجعل النظام يستهلك جزءًا منها، فيتحرك نحو النواتج.';
+    if (change === 'addProducts') return 'إضافة النواتج تجعل النظام يستهلك جزءًا منها، فيتحرك نحو المتفاعلات.';
+    if (change === 'removeReactants') return 'تقليل المتفاعلات يجعل النظام يعوّض جزءًا منها، فيتحرك نحو المتفاعلات.';
+    if (change === 'removeProducts') return 'تقليل النواتج يجعل النظام يعوّض جزءًا منها، فيتحرك نحو النواتج.';
+    if (change === 'heatUp') return system.forwardExothermic ? 'رفع الحرارة يرجّح الاتجاه الماص للحرارة، وهو الاتجاه العكسي هنا.' : 'رفع الحرارة يرجّح الاتجاه الماص للحرارة، وهو الاتجاه الأمامي هنا.';
+    if (change === 'coolDown') return system.forwardExothermic ? 'خفض الحرارة يرجّح الاتجاه الطارد للحرارة، وهو الاتجاه الأمامي هنا.' : 'خفض الحرارة يرجّح الاتجاه الطارد للحرارة، وهو الاتجاه العكسي هنا.';
+    if (change === 'pressureUp') return `رفع الضغط (بتقليل الحجم) يرجّح الجانب الأقل في عدد مولات الغاز: ${system.reactantMoles} في المتفاعلات مقابل ${system.productMoles} في النواتج.`;
+    if (change === 'pressureDown') return `خفض الضغط (بزيادة الحجم) يرجّح الجانب الأكثر في عدد مولات الغاز: ${system.reactantMoles} في المتفاعلات مقابل ${system.productMoles} في النواتج.`;
+    if (change === 'addCatalyst') return 'الحفاز يسرّع الوصول إلى الاتزان في الاتجاهين، لكنه لا يغيّر موضع الاتزان ولا قيمة K عند ثبات الحرارة.';
+    return direction === 'none' ? 'لا يتغير موضع الاتزان بهذا العامل.' : 'النظام يزيح الاتزان لمقاومة التغيير.';
+  }
+  function applyChange() {
+    const system = systems[systemSelect.value];
+    const change = changeSelect.value;
+    const direction = directionFor(system, change);
+    arrow.dataset.direction = direction;
+    arrow.textContent = direction === 'right' ? '⇢' : direction === 'left' ? '⇠' : '↔';
+    result.replaceChildren();
+    const heading = document.createElement('h3');
+    heading.textContent = direction === 'right' ? 'الإزاحة نحو اليمين: تكوين نواتج أكثر' : direction === 'left' ? 'الإزاحة نحو اليسار: تكوين متفاعلات أكثر' : 'موضع الاتزان لا يتغير';
+    const reason = document.createElement('p');
+    reason.textContent = reasonFor(system, change, direction);
+    const note = document.createElement('p');
+    note.className = 'cl27-equilibrium-small';
+    note.textContent = system.heatNote;
+    result.append(heading, reason, note);
+  }
+
+  systemSelect.addEventListener('change', resetView);
+  factorSelect.addEventListener('change', updateChanges);
+  applyButton.addEventListener('click', applyChange);
+  updateChanges();
+})();
+</script>
 <script id="balancedHumorSystem">
 (function(){
  'use strict';
